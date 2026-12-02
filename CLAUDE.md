@@ -2,6 +2,56 @@
 
 Sumurai is a Java Swing math-combat game. This file and [`docs/project-blueprint.md`](docs/project-blueprint.md) define the shared architecture. The blueprint contains the full file responsibilities, method contracts, and team workflow.
 
+## Project Name
+
+**Sumurai**
+
+**Tagline:** Master arithmetic. Defeat opponents. Become a ronin legend.
+
+Sumurai is a Java Swing math-combat game that combines timed arithmetic challenges with turn-based combat. Players solve generated addition, subtraction, multiplication, and division problems to activate attacks or support moves.
+
+## Project Features
+
+- Secure account registration and login with PBKDF2 password hashing
+- Guest and authenticated player modes
+- 100-stage Journey with level-scaled arithmetic questions
+- Apprentice, Ronin, and Shogun opponents
+- Basic attacks, special attacks, healing, shields, buffs, and debuffs
+- Timed battles with health, shield, and battle-result displays
+- Player progression, experience, battle statistics, and answer accuracy
+- Battle history and ranked leaderboards
+- Japanese-inspired Swing interface with animated character sprites
+- Practice battles that do not unlock progression stages
+
+## OOP Principles Applied
+
+- **Encapsulation:** `GameCharacter`, `UserProfile`, `BattleStats`, and related classes keep state private and expose validated methods.
+- **Inheritance:** `Player` and `Opponent` inherit shared character behavior from `GameCharacter`; Apprentice, Ronin, and Shogun inherit from `Opponent`.
+- **Polymorphism:** The abstract `Move` contract is implemented by attacks, healing, shield, buff, and debuff moves. `BattleEngine` resolves behavior through polymorphic move objects.
+- **Abstraction:** `ProblemGenerator` owns question creation, `BattleEngine` owns combat rules, repositories own persistence, and Swing panels handle presentation and input.
+
+## UML Diagram
+
+```mermaid
+classDiagram
+    GameCharacter <|-- Player
+    GameCharacter <|-- Opponent
+    Opponent <|-- Apprentice
+    Opponent <|-- Ronin
+    Opponent <|-- Shogun
+    Move <|-- BasicAttack
+    Move <|-- SpecialAttack
+    Move <|-- Heal
+    Move <|-- Shield
+    Move <|-- Buff
+    Move <|-- Debuff
+    BattleEngine *-- ProblemGenerator
+    BattleEngine o-- Player
+    BattleEngine o-- Opponent
+    Player o-- UserProfile
+    BattleEngine ..> Move
+```
+
 ## Package structure
 
 ```text
@@ -12,13 +62,13 @@ src/com/sumurai/
 │                # BattleOutcome, BattleStats, UserProfile, InvalidAnswerException
 ├── engine/      # BattleEngine, ProblemGenerator
 ├── storage/     # UserRepository, BattleHistoryRepository
+├── leaderboard/ # LeaderboardCategory, LeaderboardEntry, LeaderboardService
 └── gui/         # GameWindow, LoginPanel, HomePanel, BattlePanel,
-                 # ResultPanel, DashboardPanel, LeaderboardPanel, ThemeManager
+                 # ResultPanel, DashboardPanel, LeaderboardPanel, LevelPathPanel,
+                 # BattleArenaPanel, MathPromptDialog, BattleResultMetrics, ThemeManager
 tests/
-├── com/sumurai/diagnostics/EngineDiagnosticsTest.java
-├── com/sumurai/gui/GuiSmokeTest.java
-├── com/sumurai/tools/BalanceSimulatorTool.java
-└── negative/BoundaryViolationTest.java  # isolated; intentionally not a normal test source
+├── com/sumurai/Test.java
+└── com/sumurai/leaderboard/LeaderboardServiceTest.java
 assets/          # images, gifs, and fonts
 data/            # runtime saves; never commit
 out/             # build output; never commit
@@ -59,3 +109,46 @@ A malformed answer raises `InvalidAnswerException` without consuming a turn. A w
 - Before finishing, inspect the diff and run the narrowest relevant compile, tests, and package-boundary check. Report any check that could not be run.
 
 For the complete architecture, execution plan, and copy-paste session prompt, see [`docs/project-blueprint.md`](docs/project-blueprint.md).
+
+## How to Run the Program
+
+Run the project from PowerShell at the repository root:
+
+```powershell
+New-Item -ItemType Directory -Force out | Out-Null
+$sources = Get-ChildItem -Path src/com/sumurai -Recurse -Filter *.java |
+    ForEach-Object { $_.FullName }
+javac --release 25 -encoding UTF-8 -d out $sources
+New-Item -ItemType Directory -Force out/images | Out-Null
+Copy-Item -Recurse -Force assets/images/* out/images
+java -cp out com.sumurai.Main
+```
+
+## Sample Screenshots/Output/Highlights
+
+The login screen is available at [screenshots/LoginUI_v1.png](screenshots/LoginUI_v1.png).
+
+The game highlights include:
+
+- A themed login and account creation screen
+- A 100-stage Journey with locked and unlocked level nodes
+- Animated combat encounters with health, shield, countdown, and move controls
+- Battle outcomes with accuracy and timing metrics
+- Dashboard progression and leaderboard rankings
+
+## Thank You Message
+
+Thank you for using Sumurai and supporting our learning journey. We hope the
+project makes math practice engaging and demonstrates the practical use of
+object-oriented software design.
+
+## Team Members
+
+- **Ron Xyver Atienza** - Core model and battle engine
+- **John Efrain V. Manalo** - Storage, persistence, and battle history
+- **Franchesca Denise B. Manila** - Swing UI, presentation, and navigation
+
+## Acknowledgment
+
+We acknowledge our instructors, classmates, and everyone who provided feedback,
+testing, and resources during the development of Sumurai.

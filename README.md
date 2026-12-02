@@ -7,6 +7,14 @@ challenges with turn-based combat. Solve addition, subtraction, multiplication,
 and division problems to use attacks and support moves across a 100-stage
 Journey.
 
+## Requirements and dependencies
+
+- JDK 25 (includes Java Swing and the Java APIs used by the game)
+- Visual Studio Code with the recommended Java extensions, if using VS Code
+
+The project has no third-party Java dependencies and does not require Maven or
+Gradle. GitHub Actions compiles and tests the project on Windows and Linux.
+
 ## Project Features
 
 - Secure registration and login with hashed passwords
@@ -79,7 +87,8 @@ out/             # Compiled Java output
 
 Open the repository root as the workspace and press **F5**. The `Sumurai` launch
 configuration compiles the Java sources into `out/` before starting
-`com.sumurai.Main`.
+`com.sumurai.Main`. Use **Terminal: Run Task** → **Sumurai: test** to run both
+test suites and the package-boundary check.
 
 ## Run from PowerShell
 
@@ -95,18 +104,21 @@ Copy-Item -Recurse -Force assets\images\* out\images
 java -cp out com.sumurai.Main
 ```
 
-## Run the battle tests
+## Run the tests
 
-In VS Code, run the **Sumurai: test battle** task from **Terminal: Run Task**.
-From PowerShell at the repository root, run:
+From PowerShell at the repository root, compile and run both test suites:
 
 ```powershell
+$sources = Get-ChildItem -Path src\com\sumurai -Recurse -Filter *.java |
+    ForEach-Object { $_.FullName }
+New-Item -ItemType Directory -Force out | Out-Null
+javac --release 25 -encoding UTF-8 -d out $sources
 $testSources = Get-ChildItem -Path tests\com\sumurai -Recurse -Filter *.java |
     ForEach-Object { $_.FullName }
-javac -encoding UTF-8 -cp out -d out $testSources
-java -cp out com.sumurai.Test
-javac --release 25 -encoding UTF-8 -cp out -d out tests\com\sumurai\leaderboard\LeaderboardServiceTest.java
-java -cp out com.sumurai.leaderboard.LeaderboardServiceTest
+javac --release 25 -encoding UTF-8 -cp out -d out $testSources
+java '-Djava.awt.headless=true' -cp out com.sumurai.Test
+java '-Djava.awt.headless=true' -cp out com.sumurai.leaderboard.LeaderboardServiceTest
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File scripts\check-package-boundaries.ps1
 ```
 
 Choose **Play as Guest** to start immediately, or **Sign Up** before logging in.
@@ -119,6 +131,13 @@ operands scale up to 1000 at level 100. Enemy damage scales from 1.0x at level
 wheel, or by dragging it horizontally. Player profile level is also capped at
 100.
 
+## Contributing
+
+See [CONTRIBUTING.md](CONTRIBUTING.md) for branch, ownership, testing, and pull
+request guidance. Changes should be submitted as a pull request against the
+`master` branch. Anyone can fork this public repository; direct pushes require
+write access granted by a repository maintainer.
+
 ## Sample Screenshot
 
 ![Sumurai login screen](screenshots/LoginUI_v1.png)
@@ -129,8 +148,8 @@ Thank you for using Sumurai and supporting our learning journey.
 
 ## Team Members
 
-- **Ron Xyver Atienza** - Storage, persistence, and battle history
-- **John Efrain V. Manalo** - Core model and battle engine
+- **Ron Xyver Atienza** - Core model and battle engine
+- **John Efrain V. Manalo** - Storage, persistence, and battle history
 - **Franchesca Denise B. Manila** - Swing UI, presentation, and navigation
 
 ## Acknowledgment

@@ -245,31 +245,17 @@ Swing components display state and forward user actions; game rules stay in `eng
 
 ### `tests/`
 
-Tests and tools are outside production packages. Keep `tests/negative/` out of the normal compile command; its fixtures are expected to fail the relevant compile or boundary check.
+Tests are outside production packages and compile against `src/`. The current
+test suite consists of the following two executable test classes. The
+package-boundary rule is checked by `scripts/check-package-boundaries.ps1`.
 
-#### `tests/com/sumurai/diagnostics/EngineDiagnosticsTest.java`
-- **Responsibility:** Verify problem bounds, malformed-answer behavior, and battle turn/outcome transitions.
-- **Key fields:** Deterministic `ProblemGenerator`/`BattleEngine` fixtures.
-- **Key methods:** `void generatesProblemsWithinDifficultyBounds()`, `void malformedAnswersDoNotAdvanceTurns()`, `void answersProduceExpectedCombatOutcomes()`.
-- **Dependencies:** `model/`, `engine/`, chosen test runner.
+#### `tests/com/sumurai/Test.java`
+- **Responsibility:** Exercise battle behavior and profile persistence.
+- **Dependencies:** `engine/`, `model/`, `storage/`, and relevant UI components.
 
-#### `tests/com/sumurai/gui/GuiSmokeTest.java`
-- **Responsibility:** Smoke-test screen construction/navigation without requiring a real display where headless testing is available.
-- **Key fields:** Test profiles and in-memory/test repositories.
-- **Key methods:** `void panelsConstructInHeadlessMode()`, `void navigationShowsExpectedScreen()`.
-- **Dependencies:** `gui/`, `model/`, storage test doubles, chosen test runner.
-
-#### `tests/com/sumurai/tools/BalanceSimulatorTool.java`
-- **Responsibility:** Run repeatable simulated battles and summarize win rates for balancing.
-- **Key fields:** Seed/configuration values and aggregate counters.
-- **Key methods:** `public static void main(String[] args): void`.
-- **Dependencies:** `engine/`, `model/`.
-
-#### `tests/negative/BoundaryViolationTest.java`
-- **Responsibility:** Verify that forbidden package dependencies or intentionally invalid API usage are detected by the isolated negative-check command.
-- **Key fields:** None required.
-- **Key methods:** `public static void main(String[] args): void` (or the chosen runner's equivalent entry point).
-- **Dependencies:** Java compiler/check tooling and the source tree; excluded from normal production/test compilation.
+#### `tests/com/sumurai/leaderboard/LeaderboardServiceTest.java`
+- **Responsibility:** Exercise answer metrics, leaderboard ranking, legacy profile migration, and leaderboard UI behavior.
+- **Dependencies:** `engine/`, `gui/`, `leaderboard/`, `model/`, and `storage/`.
 
 ## Part 2 — Three-person execution plan
 
@@ -277,18 +263,18 @@ Tests and tools are outside production packages. Keep `tests/negative/` out of t
 
 | Member | Owns | Avoid editing |
 |---|---|---|
-| **1 — Core & Logic Lead** | `model/`, `engine/`, their tests' expected behavior/contracts | `storage/`, `gui/` |
-| **2 — Data & QA Lead** | `storage/`, `tests/` including isolated negative checks | `model/`, `engine/`, `gui/` |
-| **3 — UI & Presentation Lead** | `gui/`, `Main.java`, `assets/` | `model/`, `engine/`, `storage/` |
+| **Ron Xyver Atienza — Core & Logic Lead** | `model/`, `engine/`, their tests' expected behavior/contracts | `storage/`, `gui/` |
+| **John Efrain V. Manalo — Data & QA Lead** | `storage/`, `tests/` | `model/`, `engine/`, `gui/` |
+| **Franchesca Denise B. Manila — UI & Presentation Lead** | `gui/`, `Main.java`, `assets/` | `model/`, `engine/`, `storage/` |
 
-If a contract needs to change, open a small PR or agree on the signature first; do not locally redefine another member's API. Keep one owner per file, use small PRs, and integrate through `main` rather than having everyone edit a shared branch.
+If a contract needs to change, open a small PR or agree on the signature first; do not locally redefine another member's API. Keep one owner per file, use small PRs, and integrate through the repository's default `master` branch rather than having everyone edit a shared branch.
 
 ### 2. Day-1 contract-first setup
 
 1. Agree on the package tree, Java version, test runner/build command, and the contracts in this document. Keep data types and method names stable after sign-off.
-2. Member 1 creates compile-ready model/engine skeletons first: constructors, enums, fields, getters, and the public signatures for `ProblemGenerator.generate`, `BattleEngine.startBattle`, `BattleEngine.submitAnswer`, and current-state getters. Bodies can be explicit `UnsupportedOperationException` stubs temporarily, but must be replaced before playable integration.
-3. In the same first integration, Member 2 creates repository signatures: `authenticate`, `register`, `save`, `findLeaderboard`, `appendResult`, and `findRecent`, with explicit `IOException` handling in callers.
-4. Member 3 creates constructor-only panels and navigation against those signatures. `Main` must be able to construct the repositories and launch `GameWindow`, even before real gameplay exists.
+2. The core/logic owner creates compile-ready model/engine skeletons first: constructors, enums, fields, getters, and the public signatures for `ProblemGenerator.generate`, `BattleEngine.startBattle`, `BattleEngine.submitAnswer`, and current-state getters. Bodies can be explicit `UnsupportedOperationException` stubs temporarily, but must be replaced before playable integration.
+3. In the same first integration, the storage owner creates repository signatures: `authenticate`, `register`, `save`, `findLeaderboard`, `appendResult`, and `findRecent`, with explicit `IOException` handling in callers.
+4. The UI owner creates constructor-only panels and navigation against those signatures. `Main` must be able to construct the repositories and launch `GameWindow`, even before real gameplay exists.
 5. Merge a compile-only skeleton PR from each owner. Run a clean compile before feature work; after that, each member can implement their owned files in parallel.
 
 ### 3. Build order and milestones
@@ -296,18 +282,18 @@ If a contract needs to change, open a small PR or agree on the signature first; 
 1. **Foundation:** Confirm the map, contracts, Java version, compile/test commands, `.gitignore`, and repository workflow.
 2. **Compile-ready skeleton:** Add all agreed source files with only required declarations; check package names and cross-package imports.
 3. **Domain and engine:** Implement bounds and validations in model classes, then deterministic problem generation and battle transitions. Test edge cases before connecting Swing.
-4. **Persistence and QA:** Implement repository format, malformed/corrupt-record handling, duplicate accounts, leaderboard ordering, and history. Add tests and isolated negative checks.
+4. **Persistence and QA:** Implement repository format, malformed/corrupt-record handling, duplicate accounts, leaderboard ordering, and history. Add focused tests and run the package-boundary check.
 5. **UI shell:** Build themed panels and screen navigation with test/dummy profile data; keep long-running file work off the Swing Event Dispatch Thread.
 6. **Vertical slice:** Connect login/guest → home → battle → result → saved history/dashboard. Integrate only through the agreed constructors and callbacks.
-7. **Playtest and polish:** Run normal and negative checks, test each difficulty and malformed input, verify assets load from the packaged/classpath root, and fix integration issues in their owning package.
+7. **Playtest and polish:** Run both test suites and the package-boundary check, test each difficulty and malformed input, verify assets load from the packaged/classpath root, and fix integration issues in their owning package.
 8. **Release candidate:** Clean build from a fresh clone, review PRs, record known limitations, and capture screenshots only after behavior is stable.
 
 ### 4. Git and repository rules
 
 - Branches: `feature/core-<topic>`, `feature/storage-<topic>`, `feature/ui-<topic>`, `test/<topic>`, and `fix/<topic>`.
 - One contributor owns a file at a time. Avoid shared edits to `Main.java`, `CLAUDE.md`, this blueprint, or build configuration; assign an owner and review proposed edits.
-- Keep PRs small and focused. Before opening one: pull/rebase the current `main`, run the documented clean compile and test commands, inspect `git diff`, and verify generated files are absent.
-- Require at least one teammate review plus passing compile, normal tests, negative boundary/compile checks, and whitespace/diff checks before merging.
+- Keep PRs small and focused. Before opening one: pull/rebase the current `master`, run the documented clean compile and test commands, inspect `git diff`, and verify generated files are absent.
+- Require at least one teammate review plus passing compile, both test suites, the package-boundary check, and whitespace/diff checks before merging.
 - Merge one PR at a time when contracts or shared entry points change. Resolve conflicts in the owning branch; do not overwrite another member's work.
 - Root `.gitignore` excludes `/out/`, `/data/`, and compiled `.class` files. Commit source, tests, docs, and licensed assets; never commit generated class files or runtime saves.
 

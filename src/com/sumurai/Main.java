@@ -18,13 +18,17 @@ public final class Main {
     public static void main(String[] args) {
         try {
             UserRepository users = new UserRepository(Paths.get("data", "users.txt"));
+            String adminPassword = System.getenv("SUMURAI_ADMIN_PASSWORD");
+            if (adminPassword != null && !adminPassword.isEmpty()) {
+                users.ensureAdminAccount("admin", adminPassword.toCharArray());
+            }
             BattleHistoryRepository history = new BattleHistoryRepository(Paths.get("data", "history.txt"));
             SwingUtilities.invokeLater(() -> {
                 ThemeManager.applyApplicationTheme();
                 GameWindow window = new GameWindow(users, history);
                 window.setVisible(true);
             });
-        } catch (IOException exception) {
+        } catch (IOException | IllegalArgumentException exception) {
             SwingUtilities.invokeLater(() -> JOptionPane.showMessageDialog(
                     null,
                     "Unable to initialize game data: " + exception.getMessage(),

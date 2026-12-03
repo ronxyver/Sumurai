@@ -11,21 +11,34 @@ questions to use combat moves, survive timed battles, and progress through a
 ## ✨ Project Features
 
 - Guest play and account registration/login with salted PBKDF2 password hashes
+- Optional local `admin` demo account with all 100 Journey stages unlocked;
+  its password is supplied at startup and stored only as a salted PBKDF2 hash
 - Addition, subtraction, multiplication, and exact-division questions
 - Journey progression with locked stages and level-scaled questions/opponents
 - A winding 100-stage path that focuses the latest unlocked stage and supports
   scrolling or dragging from stage nodes and labels
-- Apprentice, Ronin, and Shogun opponents
+- Apprentice, Ronin, Shogun, and Emperor opponents
 - Basic Attack, Special Attack, Shield, Heal, Buff, and Debuff moves
+- Correct support skills affect the player, except Debuff which weakens the
+  enemy; incorrect support skills backfire to the opposite fighter while the
+  enemy still takes its counterattack. Wrong attacks retain the enemy
+  counterattack rule.
 - Timed battles with health, shield, answer, result, and battle-log displays
+- Battle and animation timers stop when leaving the arena, preventing old
+  screens from continuing background work
 - Timeout wins go to the character with more remaining HP; equal HP is a draw
 - Experience, progression, answer-accuracy, and answer-time tracking
 - Battle history shown in a dedicated Swing screen, plus leaderboards for level,
   accuracy, and average answer time
 - Practice battles that do not unlock Journey stages
 - Animated character sprites and a Japanese-inspired Swing interface
-- Player combat moves use the transparent 6×6 Apprentice sprite sheet, with
-  nearest-neighbor integer scaling for crisp pixel-art frames
+- All five fighters use their 9×16 sprite sheets with 160×160 frames for idle,
+  attacks, support moves, and hurt animations; frames are nearest-neighbor
+  scaled to 240×240 in the battle arena and cached for animation reuse
+- Shield, Heal, Buff, and Debuff animations play while the enemy's idle loop
+  continues
+- Fighters face one another from very close lanes, with noticeable sprite
+  overlap; Emperor appears in Journey stages 81–100
 - A centralized parchment, crimson, gold, and navy theme for panels and Swing controls
 
 ---
@@ -130,7 +143,7 @@ cannot fall below zero or exceed its maximum.
 [`Player`](src/com/sumurai/model/Player.java) and the
 abstract [`Opponent`](src/com/sumurai/model/Opponent.java) extend
 [`GameCharacter`](src/com/sumurai/model/GameCharacter.java). `Apprentice`,
-`Ronin`, and `Shogun` extend `Opponent`. `BasicAttack`, `SpecialAttack`,
+`Ronin`, `Shogun`, and `Emperor` extend `Opponent`. `BasicAttack`, `SpecialAttack`,
 `Heal`, `Shield`, `Buff`, and `Debuff` extend the abstract
 [`Move`](src/com/sumurai/model/Move.java).
 
@@ -264,8 +277,12 @@ Sumurai/
 │   ├── fonts/
 │   ├── gifs/
 │   └── images/              # Backgrounds, character sprites, move animations
-│       └── sprites/player/apprentice_samurai_spritesheet.png
-│                             # 6×6, 64px animation frames for player moves
+│       └── sprites/          # One 2560×1440, 9×16 sheet per fighter
+│           ├── apprentice/apprentice_spritesheet_2560x1440.png
+│           ├── ronin/ronin_spritesheet_2560x1440.png
+│           ├── shogun/shogun_spritesheet_2560x1440.png
+│           ├── player/player_spritesheet_2560x1440.png
+│           └── emperor_spritesheet_2560x1440.png
 ├── data/                    # Runtime account and battle-history files (ignored)
 ├── docs/                    # Project proposal, file map, and blueprint
 ├── screenshots/
@@ -315,11 +332,13 @@ classDiagram
     class Apprentice
     class Ronin
     class Shogun
+    class Emperor
     GameCharacter <|-- Player
     GameCharacter <|-- Opponent
     Opponent <|-- Apprentice
     Opponent <|-- Ronin
     Opponent <|-- Shogun
+    Opponent <|-- Emperor
 
     class Move {
         -String name
@@ -573,6 +592,13 @@ New-Item -ItemType Directory -Force out\images | Out-Null
 Copy-Item -Recurse -Force assets\images\* out\images
 java -cp out com.sumurai.Main
 ```
+
+For the optional all-stages-unlocked `admin` account, set
+`SUMURAI_ADMIN_PASSWORD` in the launching environment before starting the game.
+On first startup, the app creates the account using the existing PBKDF2
+password-hashing flow. The account is persisted under `data/`; the environment
+variable can be removed after seeding. If an `admin` account already exists,
+the supplied password must match it.
 
 In VS Code, open the repository root and press **F5** to launch the game. To
 compile without launching it, run **Terminal → Run Task → Sumurai: compile**.

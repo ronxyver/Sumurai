@@ -13,8 +13,9 @@
 - **Core loop:** Choose a move, solve a generated question, see the combat
   result, and progress through the Journey. If the timer expires, higher
   remaining HP wins; equal HP results in a draw.
-- Player move animations are cropped from a transparent 6×6 sprite sheet and
-  scaled with nearest-neighbor interpolation to preserve sharp pixel art.
+- All five fighters use 9×16 sheets of 160px frames, nearest-neighbor scaled
+  to 240px in the arena and cached for reuse during animation.
+- Fighters stand close enough for their sprite frames to overlap.
 - **Source tour:** `src/com/sumurai/Main.java`,
   `src/com/sumurai/gui/GameWindow.java`.
 
@@ -54,8 +55,10 @@ public int takeDamage(int amount) {
 
 - `Player` and abstract `Opponent` reuse character state and behavior from
   `GameCharacter`.
-- `Apprentice`, `Ronin`, and `Shogun` configure opponent name, health,
+- `Apprentice`, `Ronin`, `Shogun`, and `Emperor` configure opponent name, health,
   difficulty, and base damage through `Opponent`.
+- Journey stages 81–100 feature the Emperor; every fighter's 9×16 sheet is
+  sliced and nearest-neighbor scaled for animation.
 - The six combat moves share validation and `getName`/`getPower` through the
   abstract `Move` class.
 
@@ -91,8 +94,11 @@ try {
 }
 ```
 
-After parsing, the engine increments the turn and applies the move or opponent
-attack according to whether the answer is correct.
+After parsing, the engine increments the turn and applies the selected move on
+a correct answer. On a wrong support answer, Heal, Shield, and Buff backfire to
+the opponent, while Debuff weakens the player's outgoing attacks; the opponent
+still counterattacks. Wrong Basic and Special Attacks retain the
+counterattack-only behavior.
 
 **Code:** `src/com/sumurai/engine/ProblemGenerator.java`,
 `src/com/sumurai/engine/BattleEngine.java`,
@@ -154,6 +160,9 @@ build is required.
   commands, or launch it with **F5** in VS Code.
 - No pre-loaded user or account is required. Select **PLAY AS GUEST** so the
   demo does not depend on existing local account data.
+- For full-stage testing, an optional local `admin` account can be seeded by
+  setting `SUMURAI_ADMIN_PASSWORD` before startup; all 100 Journey stages are
+  unlocked for that profile.
 - On the Journey path, the latest unlocked stage is brought into view; use the
   mouse wheel or drag a stage node or its label to navigate.
 - For a registration demo instead, use a throwaway username and password.
@@ -172,9 +181,15 @@ build is required.
    Special Attack deals 22 damage).
 4. Show the victory result and return to the Journey.
 
-**Expected:** The correct move reduces opponent health and plays the matching
-player sprite-sheet animation. The game records the win, awards 25 experience,
-and unlocks stage 2 for this guest session.
+**Expected:** The correct move reduces opponent health, plays the matching
+player move animation, and shows the Apprentice hurt animation. Character
+sheets play 16 frames per action before returning to idle; the fighters stand
+close enough for a noticeable overlap. Shield, Heal, Buff, and Debuff play their
+own animation while the enemy's idle animation continues. A wrong support answer
+applies that skill's inverse effect to the opposite fighter and the enemy
+counterattacks. Leaving the arena stops its timers before the result screen
+appears. The game records the win, awards 25 experience, and unlocks stage 2 for
+this guest session.
 
 ### Timeout Rule: Remaining HP Decides
 

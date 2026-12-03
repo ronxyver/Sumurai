@@ -31,8 +31,10 @@ import java.io.File;
 import java.io.IOException;
 import java.net.URL;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Objects;
 import java.util.concurrent.ExecutionException;
 
@@ -46,6 +48,11 @@ public final class BattleArenaPanel extends JPanel {
     private static final int PLAYER_SPRITE_FRAME_SIZE = 64;
     private static final int PLAYER_SPRITE_FRAME_COUNT = 6;
     private static final int PLAYER_SPRITE_SCALE = 3;
+    private static final int GENERATED_SPRITE_FRAME_SIZE = 160;
+    private static final int GENERATED_SPRITE_COLUMNS = 16;
+    private static final int GENERATED_SPRITE_ROWS = 9;
+    private static final int GENERATED_SPRITE_FRAME_DELAY = 83;
+    private static final int GENERATED_SPRITE_DISPLAY_SIZE = 240;
 
     private static final Color WOOD_DARK = new Color(62, 37, 22);
     private static final Color WOOD_MID = new Color(102, 64, 40);
@@ -71,15 +78,10 @@ public final class BattleArenaPanel extends JPanel {
             int deckY = h - deckH;
             int spriteHeight = Math.max(96, deckY - 60);
 
-            int leftLaneCenter = centerObstructionWidth > 0
-                    ? centerObstructionX / 2
-                    : Math.max(80, w / 6);
-            int rightLaneCenter = centerObstructionWidth > 0
-                    ? centerObstructionX + centerObstructionWidth
-                            + (w - centerObstructionX - centerObstructionWidth) / 2
-                    : w - Math.max(80, w / 6);
+            int leftLaneCenter = playerLaneCenter(w);
+            int rightLaneCenter = opponentLaneCenter(w);
 
-            int laneWidth = Math.max(120, Math.min(220, w / 4));
+            int laneWidth = Math.max(260, Math.min(300, w / 3));
             playerSprite.setBounds(leftLaneCenter - laneWidth / 2, deckY - spriteHeight + 4,
                     laneWidth, spriteHeight);
             opponentSprite.setBounds(rightLaneCenter - laneWidth / 2, deckY - spriteHeight + 4,
@@ -131,13 +133,8 @@ public final class BattleArenaPanel extends JPanel {
             g2.drawLine(0, deckY + 6, w, deckY + 6);
 
             // Contact shadows directly beneath both fighters' feet
-            int leftLaneCenter = centerObstructionWidth > 0
-                    ? centerObstructionX / 2
-                    : Math.max(80, w / 6);
-            int rightLaneCenter = centerObstructionWidth > 0
-                    ? centerObstructionX + centerObstructionWidth
-                            + (w - centerObstructionX - centerObstructionWidth) / 2
-                    : w - Math.max(80, w / 6);
+            int leftLaneCenter = playerLaneCenter(w);
+            int rightLaneCenter = opponentLaneCenter(w);
 
             int shadowW = 92;
             int shadowH = 12;
@@ -152,7 +149,9 @@ public final class BattleArenaPanel extends JPanel {
 
     private final SpecialAttackOverlay specialAttackOverlay = new SpecialAttackOverlay();
     private final List<BufferedImage> specialAttackFrames = new ArrayList<>();
-    private BufferedImage[][] playerMoveFrames;
+    private final Map<String, ImageIcon[][]> characterSpriteSheets = new HashMap<>();
+    private final Map<String, ImageIcon> fallbackSpriteIcons = new HashMap<>();
+    private ImageIcon[][] playerMoveFrames;
     private final JLayeredPane fighterLayers = new JLayeredPane() {
         @Override
         public void doLayout() {
@@ -163,6 +162,8 @@ public final class BattleArenaPanel extends JPanel {
     private final Timer animationTimer;
     private String opponentFolderName;
     private int animationStep;
+    private int opponentIdleFrame;
+    private boolean animationsStopped;
 
     public BattleArenaPanel(String opponentName) {
         String displayName = opponentName == null || opponentName.trim().isEmpty()
@@ -193,16 +194,32 @@ public final class BattleArenaPanel extends JPanel {
         fighterLayers.add(specialAttackOverlay, JLayeredPane.PALETTE_LAYER);
         add(fighterLayers, BorderLayout.CENTER);
         setIdle();
-        preloadPlayerMoveFrames();
-        preloadSpecialAttackFrames();
+        preloadCharacterSpriteSheet("player");
+        preloadCharacterSpriteSheet(opponentFolderName);
+        if (!hasGeneratedSpriteSheet("player")) {
+            preloadPlayerMoveFrames();
+            preloadSpecialAttackFrames();
+        }
     }
 
-    /** Tells the arena where the central wooden shrine sits so fighters center in the side lanes. */
+    /** Keeps background framing clear of the upper-center question scroll. */
     public void setCenterObstructionBounds(int x, int width) {
         this.centerObstructionX = x;
         this.centerObstructionWidth = width;
         fighters.revalidate();
         fighters.repaint();
+    }
+
+    private int playerLaneCenter(int width) {
+        return width / 2 - fighterCenterOffset(width);
+    }
+
+    private int opponentLaneCenter(int width) {
+        return width / 2 + fighterCenterOffset(width);
+    }
+
+    private int fighterCenterOffset(int width) {
+        return Math.min(95, Math.max(60, (int) Math.round(width * 0.075)));
     }
 
     private void drawBambooBackdrop(Graphics2D g2, int width, int floorY) {
@@ -246,9 +263,9 @@ public final class BattleArenaPanel extends JPanel {
     public ImageIcon moveIcon(Move move) {
         Objects.requireNonNull(move, "move");
         String animation = animationFor(move);
-        String iconAnimation = "specialAttack".equals(animation) && playerMoveFrames == null
-                ? "attack"
-                : animation;
+        String iconAnimation = "specialAttack".equals(animation)
+                && !characterSpriteSheets.containsKey("player")
+                && playerMoveFrames == null ? "attack" : animation;
         return loadSprite("player", iconAnimation, 1);
     }
 
@@ -256,28 +273,56 @@ public final class BattleArenaPanel extends JPanel {
         startAnimation("player", "hurt", null);
     }
 
+    public void playOpponentAttack() {
+        startAnimation("player", "hurt", "attack");
+    }
+
     public void setIdle() {
+        if (animationsStopped) {
+            return;
+        }
         animationTimer.stop();
         animationTimer.setDelay(ANIMATION_FRAME_DELAY);
         animationStep = 0;
+        opponentIdleFrame = 0;
         currentPlayerAnimation = "idle";
         currentOpponentAnimation = null;
         specialAttackOverlay.setVisible(false);
         playerSprite.setVisible(true);
         setSprite(playerSprite, "player", "idle", 1);
         setSprite(opponentSprite, opponentFolderName, "idle", 1);
+        if (hasGeneratedIdleAnimation("player")
+                || hasGeneratedIdleAnimation(opponentFolderName)) {
+            animationTimer.setDelay(GENERATED_SPRITE_FRAME_DELAY);
+            animationTimer.start();
+        }
+    }
+
+    public void stopAnimations() {
+        animationsStopped = true;
+        animationTimer.stop();
+        characterSpriteSheets.clear();
+        fallbackSpriteIcons.clear();
+        playerMoveFrames = null;
+        specialAttackFrames.clear();
+        playerSprite.setIcon(null);
+        opponentSprite.setIcon(null);
+        specialAttackOverlay.setFrame(null);
     }
 
     private void startAnimation(String playerFolder, String playerAnimation,
                                 String opponentAnimation) {
+        if (animationsStopped) {
+            return;
+        }
         animationTimer.stop();
         animationStep = 0;
         advanceAnimation(playerFolder, playerAnimation, opponentAnimation);
         boolean usingFullSpecialAnimation = "specialAttack".equals(playerAnimation)
+                && !characterSpriteSheets.containsKey("player")
                 && playerMoveFrames == null && !specialAttackFrames.isEmpty();
         animationTimer.setDelay(usingFullSpecialAnimation
-                ? SPECIAL_ATTACK_FRAME_DELAY
-                : ANIMATION_FRAME_DELAY);
+                ? SPECIAL_ATTACK_FRAME_DELAY : animationFrameDelay());
         animationTimer.start();
     }
 
@@ -288,7 +333,9 @@ public final class BattleArenaPanel extends JPanel {
                                   String opponentAnimation) {
         currentPlayerAnimation = playerAnimation;
         currentOpponentAnimation = opponentAnimation;
-        if ("specialAttack".equals(playerAnimation) && playerMoveFrames == null) {
+        if ("specialAttack".equals(playerAnimation)
+                && !characterSpriteSheets.containsKey("player")
+                && playerMoveFrames == null) {
             if (specialAttackFrames.isEmpty()) {
                 specialAttackOverlay.setVisible(false);
                 playerSprite.setVisible(true);
@@ -316,8 +363,26 @@ public final class BattleArenaPanel extends JPanel {
     }
 
     private void advanceAnimation() {
+        if (animationsStopped) {
+            return;
+        }
+        if ("idle".equals(currentPlayerAnimation) && currentOpponentAnimation == null) {
+            if (!hasGeneratedIdleAnimation("player")
+                    && !hasGeneratedIdleAnimation(opponentFolderName)) {
+                setIdle();
+                return;
+            }
+            animationStep = (animationStep + 1) % GENERATED_SPRITE_COLUMNS;
+            if (hasGeneratedIdleAnimation("player")) {
+                setSprite(playerSprite, "player", "idle", animationStep + 1);
+            }
+            advanceOpponentIdleFrame();
+            return;
+        }
+
         animationStep++;
         if ("specialAttack".equals(currentPlayerAnimation)
+                && !characterSpriteSheets.containsKey("player")
                 && playerMoveFrames == null && !specialAttackFrames.isEmpty()) {
             if (animationStep >= specialAttackFrames.size()) {
                 setIdle();
@@ -326,19 +391,27 @@ public final class BattleArenaPanel extends JPanel {
             specialAttackOverlay.setFrame(specialAttackFrames.get(animationStep));
             return;
         }
-        if (animationStep >= 6) {
+        if (animationStep >= actionFrameCount()) {
             setIdle();
             return;
         }
-        int playerFrame = playerMoveFrames != null
-                && spriteSheetRow(currentPlayerAnimation) >= 0
-                ? animationStep + 1
-                : (animationStep % 2) + 1;
-        setSprite(playerSprite, "player", currentPlayerAnimation, playerFrame);
+        setSprite(playerSprite, "player", currentPlayerAnimation, animationStep + 1);
         if (currentOpponentAnimation != null) {
-            int opponentFrame = (animationStep % 2) + 1;
             setSprite(opponentSprite, opponentFolderName, currentOpponentAnimation,
-                    opponentFrame);
+                    animationStep + 1);
+        } else {
+            advanceOpponentIdleFrame();
+        }
+    }
+
+    private void advanceOpponentIdleFrame() {
+        opponentIdleFrame++;
+        if (hasGeneratedIdleAnimation(opponentFolderName)) {
+            opponentIdleFrame %= GENERATED_SPRITE_COLUMNS;
+            setSprite(opponentSprite, opponentFolderName, "idle", opponentIdleFrame + 1);
+        } else {
+            setSprite(opponentSprite, opponentFolderName, "idle",
+                    Math.floorMod(opponentIdleFrame, 2) + 1);
         }
     }
 
@@ -348,11 +421,24 @@ public final class BattleArenaPanel extends JPanel {
 
     private ImageIcon loadSprite(String character, String animation, int frame) {
         int row = spriteSheetRow(animation);
-        if ("player".equals(character) && playerMoveFrames != null && row >= 0) {
-            return new ImageIcon(playerMoveFrames[row][frame - 1]);
+        ImageIcon[][] sheet = characterSpriteSheets.get(character);
+        if (sheet != null && row >= 0) {
+            int column = Math.max(0, Math.min(GENERATED_SPRITE_COLUMNS - 1, frame - 1));
+            return sheet[row][column];
         }
-        String resourcePath = "/images/sprites/" + character + "/" + animation
-                + "/" + animation + "_" + frame + ".png";
+        int legacyRow = legacyPlayerSpriteSheetRow(animation);
+        if ("player".equals(character) && playerMoveFrames != null && legacyRow >= 0) {
+            int column = Math.floorMod(frame - 1, PLAYER_SPRITE_FRAME_COUNT);
+            return playerMoveFrames[legacyRow][column];
+        }
+        String assetAnimation = "basicAttack".equals(animation) ? "attack" : animation;
+        int assetFrame = Math.floorMod(frame - 1, 2) + 1;
+        String resourcePath = "/images/sprites/" + character + "/" + assetAnimation
+                + "/" + assetAnimation + "_" + assetFrame + ".png";
+        ImageIcon cached = fallbackSpriteIcons.get(resourcePath);
+        if (cached != null) {
+            return cached;
+        }
         URL resource = getClass().getResource(resourcePath);
         ImageIcon raw = resource != null
                 ? new ImageIcon(resource)
@@ -362,13 +448,43 @@ public final class BattleArenaPanel extends JPanel {
             int scaledW = (int) Math.round(raw.getIconWidth() * scale);
             int scaledH = (int) Math.round(raw.getIconHeight() * scale);
             Image scaled = raw.getImage().getScaledInstance(scaledW, scaledH, Image.SCALE_DEFAULT);
-            return new ImageIcon(scaled);
+            raw = new ImageIcon(scaled);
         }
+        fallbackSpriteIcons.put(resourcePath, raw);
         return raw;
     }
 
     private int spriteSheetRow(String animation) {
+        if (animation == null) {
+            return -1;
+        }
         switch (animation) {
+            case "idle":
+                return 0;
+            case "basicAttack":
+                return 1;
+            case "attack":
+                return 2;
+            case "specialAttack":
+                return 3;
+            case "shield":
+                return 4;
+            case "heal":
+                return 5;
+            case "buff":
+                return 6;
+            case "debuff":
+                return 7;
+            case "hurt":
+                return 8;
+            default:
+                return -1;
+        }
+    }
+
+    private int legacyPlayerSpriteSheetRow(String animation) {
+        switch (animation) {
+            case "basicAttack":
             case "attack":
                 return 0;
             case "specialAttack":
@@ -386,9 +502,45 @@ public final class BattleArenaPanel extends JPanel {
         }
     }
 
+    private int actionFrameCount() {
+        int playerRow = spriteSheetRow(currentPlayerAnimation);
+        int playerFrames = characterSpriteSheets.containsKey("player") && playerRow >= 0
+                ? GENERATED_SPRITE_COLUMNS
+                : legacyPlayerSpriteSheetRow(currentPlayerAnimation) >= 0
+                        && playerMoveFrames != null
+                        ? PLAYER_SPRITE_FRAME_COUNT : 6;
+        int opponentRow = spriteSheetRow(currentOpponentAnimation);
+        int opponentFrames = characterSpriteSheets.containsKey(opponentFolderName)
+                && opponentRow >= 0
+                ? GENERATED_SPRITE_COLUMNS : 6;
+        return Math.max(playerFrames, opponentFrames);
+    }
+
+    private int animationFrameDelay() {
+        if (hasGeneratedAnimation("player", currentPlayerAnimation)
+                || hasGeneratedAnimation(opponentFolderName, currentOpponentAnimation)
+                || ("idle".equals(currentPlayerAnimation)
+                        && currentOpponentAnimation == null
+                        && (hasGeneratedIdleAnimation("player")
+                                || hasGeneratedIdleAnimation(opponentFolderName)))) {
+            return GENERATED_SPRITE_FRAME_DELAY;
+        }
+        return ANIMATION_FRAME_DELAY;
+    }
+
+    private boolean hasGeneratedAnimation(String character, String animation) {
+        return animation != null
+                && characterSpriteSheets.containsKey(character)
+                && spriteSheetRow(animation) >= 0;
+    }
+
+    private boolean hasGeneratedIdleAnimation(String character) {
+        return hasGeneratedAnimation(character, "idle");
+    }
+
     private String animationFor(Move move) {
         if (move instanceof BasicAttack) {
-            return "attack";
+            return "basicAttack";
         }
         if (move instanceof SpecialAttack) {
             return "specialAttack";
@@ -409,6 +561,155 @@ public final class BattleArenaPanel extends JPanel {
                 + move.getClass().getName());
     }
 
+    private void preloadCharacterSpriteSheet(String character) {
+        SwingWorker<BufferedImage[][], Void> loader =
+                new SwingWorker<BufferedImage[][], Void>() {
+                    @Override
+                    protected BufferedImage[][] doInBackground() throws IOException {
+                        return loadCharacterSpriteSheet(character);
+                    }
+
+                    @Override
+                    protected void done() {
+                        final BufferedImage[][] frames;
+                        try {
+                            frames = get();
+                        } catch (InterruptedException exception) {
+                            Thread.currentThread().interrupt();
+                            throw new IllegalStateException(
+                                    "Interrupted while loading the " + character
+                                            + " sprite sheet.",
+                                    exception);
+                        } catch (ExecutionException exception) {
+                            throw new IllegalStateException(
+                                    "Unable to load the " + character + " sprite sheet.",
+                                    exception.getCause());
+                        }
+                        if (frames == null || animationsStopped) {
+                            return;
+                        }
+                        ImageIcon[][] icons =
+                                new ImageIcon[GENERATED_SPRITE_ROWS][GENERATED_SPRITE_COLUMNS];
+                        for (int row = 0; row < GENERATED_SPRITE_ROWS; row++) {
+                            for (int column = 0; column < GENERATED_SPRITE_COLUMNS; column++) {
+                                icons[row][column] = new ImageIcon(frames[row][column]);
+                            }
+                        }
+                        characterSpriteSheets.put(character, icons);
+                        refreshCharacterSprites(character);
+                    }
+                };
+        loader.execute();
+    }
+
+    private boolean hasGeneratedSpriteSheet(String character) {
+        String fileName = character + "_spritesheet_2560x1440.png";
+        String[] resourcePaths = {
+            "/images/sprites/" + character + "/" + fileName,
+            "/images/sprites/" + fileName
+        };
+        for (String resourcePath : resourcePaths) {
+            if (getClass().getResource(resourcePath) != null
+                    || new File("assets" + resourcePath).isFile()) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private BufferedImage[][] loadCharacterSpriteSheet(String character) throws IOException {
+        String fileName = character + "_spritesheet_2560x1440.png";
+        String[] resourcePaths = {
+            "/images/sprites/" + character + "/" + fileName,
+            "/images/sprites/" + fileName
+        };
+        URL resource = null;
+        File file = null;
+        for (String resourcePath : resourcePaths) {
+            URL candidateResource = getClass().getResource(resourcePath);
+            File candidateFile = new File("assets" + resourcePath);
+            if (candidateResource != null || candidateFile.isFile()) {
+                resource = candidateResource;
+                file = candidateFile;
+                break;
+            }
+        }
+        if (resource == null && file == null) {
+            return null;
+        }
+        BufferedImage sheet = resource == null
+                ? ImageIO.read(file)
+                : ImageIO.read(resource);
+        int expectedWidth = GENERATED_SPRITE_FRAME_SIZE * GENERATED_SPRITE_COLUMNS;
+        int expectedHeight = GENERATED_SPRITE_FRAME_SIZE * GENERATED_SPRITE_ROWS;
+        if (sheet == null || sheet.getWidth() != expectedWidth
+                || sheet.getHeight() != expectedHeight) {
+            throw new IOException(character + " sprite sheet must be "
+                    + expectedWidth + "x" + expectedHeight + " pixels.");
+        }
+
+        BufferedImage[][] frames =
+                new BufferedImage[GENERATED_SPRITE_ROWS][GENERATED_SPRITE_COLUMNS];
+        for (int row = 0; row < GENERATED_SPRITE_ROWS; row++) {
+            for (int column = 0; column < GENERATED_SPRITE_COLUMNS; column++) {
+                BufferedImage source = sheet.getSubimage(
+                        column * GENERATED_SPRITE_FRAME_SIZE,
+                        row * GENERATED_SPRITE_FRAME_SIZE,
+                        GENERATED_SPRITE_FRAME_SIZE,
+                        GENERATED_SPRITE_FRAME_SIZE);
+                frames[row][column] = scaleGeneratedSprite(source);
+            }
+        }
+        sheet.flush();
+        return frames;
+    }
+
+    private BufferedImage scaleGeneratedSprite(BufferedImage source) {
+        BufferedImage scaled = new BufferedImage(
+                GENERATED_SPRITE_DISPLAY_SIZE,
+                GENERATED_SPRITE_DISPLAY_SIZE,
+                BufferedImage.TYPE_INT_ARGB);
+        Graphics2D graphics = scaled.createGraphics();
+        try {
+            graphics.setRenderingHint(RenderingHints.KEY_INTERPOLATION,
+                    RenderingHints.VALUE_INTERPOLATION_NEAREST_NEIGHBOR);
+            graphics.drawImage(source, 0, 0,
+                    GENERATED_SPRITE_DISPLAY_SIZE,
+                    GENERATED_SPRITE_DISPLAY_SIZE,
+                    null);
+        } finally {
+            graphics.dispose();
+        }
+        return scaled;
+    }
+
+    private void refreshCharacterSprites(String character) {
+        if (animationsStopped) {
+            return;
+        }
+        if ("player".equals(character)) {
+            specialAttackOverlay.setVisible(false);
+            playerSprite.setVisible(true);
+            setSprite(playerSprite, "player", currentPlayerAnimation,
+                    animationStep + 1);
+        } else if (character.equals(opponentFolderName)) {
+            String animation = currentOpponentAnimation == null
+                    ? "idle" : currentOpponentAnimation;
+            setSprite(opponentSprite, opponentFolderName, animation, animationStep + 1);
+        }
+
+        if (animationTimer.isRunning()) {
+            animationTimer.setDelay(animationFrameDelay());
+        } else if ("idle".equals(currentPlayerAnimation)
+                && currentOpponentAnimation == null
+                && (hasGeneratedIdleAnimation("player")
+                        || hasGeneratedIdleAnimation(opponentFolderName))) {
+            animationStep = 0;
+            animationTimer.setDelay(GENERATED_SPRITE_FRAME_DELAY);
+            animationTimer.start();
+        }
+    }
+
     private void preloadSpecialAttackFrames() {
         SwingWorker<List<BufferedImage>, Void> loader =
                 new SwingWorker<List<BufferedImage>, Void>() {
@@ -420,7 +721,11 @@ public final class BattleArenaPanel extends JPanel {
                     @Override
                     protected void done() {
                         try {
-                            specialAttackFrames.addAll(get());
+                            List<BufferedImage> frames = get();
+                            if (animationsStopped) {
+                                return;
+                            }
+                            specialAttackFrames.addAll(frames);
                         } catch (InterruptedException exception) {
                             Thread.currentThread().interrupt();
                             throw new IllegalStateException(
@@ -432,7 +737,10 @@ public final class BattleArenaPanel extends JPanel {
                                     exception.getCause());
                         }
                         if ("specialAttack".equals(currentPlayerAnimation)
-                                && playerMoveFrames == null) {
+                                && !animationsStopped
+                                && !characterSpriteSheets.containsKey("player")
+                                && playerMoveFrames == null
+                                && !specialAttackFrames.isEmpty()) {
                             animationStep = 0;
                             playerSprite.setVisible(false);
                             specialAttackOverlay.setFrame(specialAttackFrames.get(0));
@@ -456,7 +764,22 @@ public final class BattleArenaPanel extends JPanel {
                     @Override
                     protected void done() {
                         try {
-                            playerMoveFrames = get();
+                            BufferedImage[][] frames = get();
+                            if (animationsStopped) {
+                                return;
+                            }
+                            if (frames == null) {
+                                return;
+                            }
+                            playerMoveFrames =
+                                    new ImageIcon[PLAYER_SPRITE_FRAME_COUNT]
+                                            [PLAYER_SPRITE_FRAME_COUNT];
+                            for (int row = 0; row < PLAYER_SPRITE_FRAME_COUNT; row++) {
+                                for (int column = 0; column < PLAYER_SPRITE_FRAME_COUNT; column++) {
+                                    playerMoveFrames[row][column] =
+                                            new ImageIcon(frames[row][column]);
+                                }
+                            }
                         } catch (InterruptedException exception) {
                             Thread.currentThread().interrupt();
                             throw new IllegalStateException(
@@ -467,15 +790,7 @@ public final class BattleArenaPanel extends JPanel {
                                     "Unable to load the player sprite sheet.",
                                     exception.getCause());
                         }
-                        if (spriteSheetRow(currentPlayerAnimation) >= 0) {
-                            specialAttackOverlay.setVisible(false);
-                            playerSprite.setVisible(true);
-                            setSprite(playerSprite, "player", currentPlayerAnimation,
-                                    Math.min(animationStep + 1, PLAYER_SPRITE_FRAME_COUNT));
-                            if ("specialAttack".equals(currentPlayerAnimation)) {
-                                animationTimer.setDelay(ANIMATION_FRAME_DELAY);
-                            }
-                        }
+                        refreshCharacterSprites("player");
                     }
                 };
         loader.execute();
@@ -485,9 +800,11 @@ public final class BattleArenaPanel extends JPanel {
         String resourcePath =
                 "/images/sprites/player/apprentice_samurai_spritesheet.png";
         URL resource = getClass().getResource(resourcePath);
-        BufferedImage sheet = resource == null
-                ? ImageIO.read(new File("assets" + resourcePath))
-                : ImageIO.read(resource);
+        File file = new File("assets" + resourcePath);
+        if (resource == null && !file.isFile()) {
+            return null;
+        }
+        BufferedImage sheet = resource == null ? ImageIO.read(file) : ImageIO.read(resource);
         if (sheet == null
                 || sheet.getWidth() != PLAYER_SPRITE_FRAME_SIZE * PLAYER_SPRITE_FRAME_COUNT
                 || sheet.getHeight() != PLAYER_SPRITE_FRAME_SIZE * PLAYER_SPRITE_FRAME_COUNT) {
@@ -531,9 +848,14 @@ public final class BattleArenaPanel extends JPanel {
             String resourcePath = String.format(Locale.ROOT,
                     "/images/sprites/player/specialAttack/ezgif-frame-%03d.png", frame);
             URL resource = getClass().getResource(resourcePath);
-            BufferedImage source = resource == null
-                    ? ImageIO.read(new File("assets" + resourcePath))
-                    : ImageIO.read(resource);
+            File file = new File("assets" + resourcePath);
+            if (resource == null && !file.isFile()) {
+                if (frame == 1) {
+                    return frames;
+                }
+                throw new IOException("Missing special attack frame " + frame + ".");
+            }
+            BufferedImage source = resource == null ? ImageIO.read(file) : ImageIO.read(resource);
             if (source == null) {
                 throw new IOException("Unable to decode special attack frame " + frame + ".");
             }

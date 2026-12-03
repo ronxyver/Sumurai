@@ -3,8 +3,12 @@ package com.sumurai.gui;
 
 import com.sumurai.engine.BattleEngine;
 import com.sumurai.model.BattleOutcome;
+import com.sumurai.model.Buff;
+import com.sumurai.model.Debuff;
+import com.sumurai.model.Heal;
 import com.sumurai.model.InvalidAnswerException;
 import com.sumurai.model.Move;
+import com.sumurai.model.Shield;
 
 import javax.swing.BorderFactory;
 import javax.swing.Box;
@@ -287,6 +291,10 @@ public final class BattlePanel extends JPanel {
 
         updateShieldChip(playerShield, battleEngine.getPlayer().getShieldPoints());
         updateShieldChip(opponentShield, battleEngine.getOpponent().getShieldPoints());
+        setPlayerEffect(Effect.BUFF, battleEngine.getPlayerBuffTurns());
+        setPlayerEffect(Effect.DEBUFF, battleEngine.getPlayerDebuffTurns());
+        setOpponentEffect(Effect.BUFF, battleEngine.getOpponentBuffTurns());
+        setOpponentEffect(Effect.DEBUFF, battleEngine.getOpponentDebuffTurns());
 
         timerLabel.setText("Time left: " + formatTime(clampedSeconds));
         battleBar.setProgress((double) clampedSeconds / BATTLE_SECONDS, "", TIME_BAR_FILL);
@@ -330,7 +338,7 @@ public final class BattlePanel extends JPanel {
         int qScrollY = topY + timerH + 6;
         questionScroll.setBounds(qScrollX, qScrollY, qScrollW, qScrollH);
 
-        // Pass a slim center gap so fighters stand naturally in the left & right halves without clipping
+        // Keep the dojo backdrop clear around the upper-center question scroll.
         int centerClearW = Math.max(140, Math.min(200, qScrollW - 120));
         arena.setCenterObstructionBounds((w - centerClearW) / 2, centerClearW);
 
@@ -715,7 +723,15 @@ public final class BattlePanel extends JPanel {
                         + formatSeconds(answerTimeMillis) + ".");
                 appendLog(move.getName() + " used.");
             } else {
-                arena.playPlayerHurt();
+                arena.playOpponentAttack();
+                if (move instanceof Shield || move instanceof Heal || move instanceof Buff
+                        || move instanceof Debuff) {
+                    String target = move instanceof Debuff
+                            ? battleEngine.getPlayer().getName()
+                            : battleEngine.getOpponent().getName();
+                    appendLog("Incorrect answer. " + move.getName()
+                            + " backfired on " + target + ".");
+                }
                 appendLog("Incorrect answer. " + battleEngine.getOpponent().getName()
                         + " attacked.");
             }
@@ -756,8 +772,7 @@ public final class BattlePanel extends JPanel {
         if (finished) {
             return;
         }
-        finished = true;
-        timer.stop();
+        dispose();
         clearQuestion();
         refreshBattleView();
         appendLog(outcome == BattleOutcome.PLAYER_WON ? "Victory!" : "Defeat.");
@@ -771,6 +786,15 @@ public final class BattlePanel extends JPanel {
         );
 
         SwingUtilities.invokeLater(() -> onFinished.accept(outcome, metrics));
+    }
+
+    public void dispose() {
+        finished = true;
+        timer.stop();
+        answerTimer.stop();
+        pendingMove = null;
+        pendingProblem = null;
+        arena.stopAnimations();
     }
 
     private void recordAnswer(boolean correct, long answerTimeMillis) {
@@ -825,7 +849,7 @@ public final class BattlePanel extends JPanel {
                 "Leave the battle and return to the menu? This battle will not be recorded.",
                 "Return to menu", JOptionPane.YES_NO_OPTION);
         if (choice == JOptionPane.YES_OPTION && !finished) {
-            finished = true;
+            dispose();
             clearQuestion();
             onMenu.run();
         } else {

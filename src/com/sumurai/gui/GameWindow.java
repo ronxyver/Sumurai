@@ -269,8 +269,16 @@ public final class GameWindow extends JFrame {
     }
 
     private void showCard(String name, JPanel panel) {
+        JPanel currentBattlePanel = screenByName.get(BATTLE);
+        if (!BATTLE.equals(name) && currentBattlePanel instanceof BattlePanel) {
+            ((BattlePanel) currentBattlePanel).dispose();
+        }
+
         JPanel previous = screenByName.put(name, panel);
         if (previous != null) {
+            if (previous instanceof BattlePanel && previous != panel) {
+                ((BattlePanel) previous).dispose();
+            }
             screens.remove(previous);
         }
         screens.add(panel, name);

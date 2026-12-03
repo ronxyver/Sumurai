@@ -1,7 +1,7 @@
 {
   "java.project.sourcePaths": [
     "src",
-    "tests/com/sumurai"
+    "tests"
   ],
   "java.project.outputPath": "out",
   "java.configuration.updateBuildConfiguration": "automatic"

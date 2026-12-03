@@ -72,6 +72,12 @@ project can be compiled with `javac` and run with `java`.”
 “No pre-loaded account is needed. I’ll enter as a guest so we don’t rely on or
 show any local account data.”
 
+[ACTION / SCREEN CUE: From the Home screen, select **History**.]
+
+“History now appears as a dedicated screen. It is loaded in a background worker,
+then shown in a table with each battle's outcome, turn count, and completion
+timestamp. The Home button returns to the Journey.”
+
 ### Happy Case
 
 [ACTION / SCREEN CUE: Click **PLAY AS GUEST**, start Journey stage 1, and choose

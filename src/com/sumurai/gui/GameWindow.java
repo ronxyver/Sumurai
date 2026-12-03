@@ -30,6 +30,7 @@ public final class GameWindow extends JFrame {
     private static final String RESULT = "result";
     private static final String DASHBOARD = "dashboard";
     private static final String LEADERBOARD = "leaderboard";
+    private static final String HISTORY = "history";
 
     private final CardLayout cardLayout = new CardLayout();
     private final JPanel screens = new JPanel(cardLayout);
@@ -190,6 +191,13 @@ public final class GameWindow extends JFrame {
         if (currentProfile == null) {
             throw new IllegalStateException("Choose a player before viewing battle history.");
         }
+        JPanel loading = new JPanel(new BorderLayout());
+        loading.setBackground(ThemeManager.backgroundColor());
+        JLabel label = new JLabel("Loading battle history...");
+        label.setForeground(ThemeManager.textColor());
+        loading.add(label, BorderLayout.CENTER);
+        showCard(HISTORY, loading);
+
         String username = currentProfile.getUsername();
         SwingWorker<List<String>, Void> worker = new SwingWorker<List<String>, Void>() {
             @Override
@@ -201,11 +209,8 @@ public final class GameWindow extends JFrame {
             protected void done() {
                 try {
                     List<String> history = get();
-                    String message = history.isEmpty()
-                            ? "No completed battles yet."
-                            : String.join("\n", history);
-                    JOptionPane.showMessageDialog(GameWindow.this, message,
-                            "Recent Battles", JOptionPane.INFORMATION_MESSAGE);
+                    showCard(HISTORY, new HistoryPanel(history,
+                            () -> showHome(currentProfile)));
                 } catch (InterruptedException exception) {
                     Thread.currentThread().interrupt();
                     showError("Loading battle history was interrupted.");

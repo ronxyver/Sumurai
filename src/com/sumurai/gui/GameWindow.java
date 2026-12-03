@@ -50,10 +50,13 @@ public final class GameWindow extends JFrame {
         super("SUMURAI");
         this.userRepository = Objects.requireNonNull(users, "users");
         this.historyRepository = Objects.requireNonNull(history, "history");
+        ThemeManager.applyApplicationTheme();
         setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
         setMinimumSize(new Dimension(850, 620));
         setSize(950, 700);
         setLocationRelativeTo(null);
+        getContentPane().setBackground(ThemeManager.backgroundColor());
+        screens.setBackground(ThemeManager.backgroundColor());
         getContentPane().setLayout(new BorderLayout());
         getContentPane().add(screens, BorderLayout.CENTER);
         showLogin();

@@ -26,6 +26,7 @@ questions to use combat moves, survive timed battles, and progress through a
 - Animated character sprites and a Japanese-inspired Swing interface
 - Player combat moves use the transparent 6×6 Apprentice sprite sheet, with
   nearest-neighbor integer scaling for crisp pixel-art frames
+- A centralized parchment, crimson, gold, and navy theme for panels and Swing controls
 
 ---
 

@@ -4,6 +4,7 @@ package com.sumurai;
 import com.sumurai.gui.GameWindow;
 import com.sumurai.storage.BattleHistoryRepository;
 import com.sumurai.storage.UserRepository;
+import com.sumurai.gui.ThemeManager;
 
 import javax.swing.JOptionPane;
 import javax.swing.SwingUtilities;
@@ -19,6 +20,7 @@ public final class Main {
             UserRepository users = new UserRepository(Paths.get("data", "users.txt"));
             BattleHistoryRepository history = new BattleHistoryRepository(Paths.get("data", "history.txt"));
             SwingUtilities.invokeLater(() -> {
+                ThemeManager.applyApplicationTheme();
                 GameWindow window = new GameWindow(users, history);
                 window.setVisible(true);
             });

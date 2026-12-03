@@ -1,28 +1,25 @@
 # Sumurai Developer Study Guide
 
 This guide describes the code currently in the repository. The latest GUI
-update uses the Apprentice 6×6 sprite sheet for player move animations.
-Earlier GUI fixes let players drag the Journey path from both stage nodes and
-their labels, added a dedicated battle-history screen, and replaced battle-menu
-move pictures with text labels.
+update centralizes Swing styling in `ThemeManager` and gives the battle screen
+a compact top-center timer and question display. Earlier GUI fixes let players
+drag the Journey path from both stage nodes and their labels, added a dedicated
+battle-history screen, and replaced battle-menu move pictures with text labels.
 
-## Latest GUI Update: Player Move Sprite Sheet
+## Latest GUI Update: Centralized Theme and Battle Layout
 
-`BattleArenaPanel` loads
-`assets/images/sprites/player/apprentice_samurai_spritesheet.png` in a
-`SwingWorker`, checks that it is 384×384, and crops its 36 transparent 64×64
-cells off the Swing Event Dispatch Thread. The six rows map to attack, special
-attack, shield, heal, buff, and debuff. Each frame is enlarged 3× using
-nearest-neighbor interpolation, preserving pixel edges. The animation timer
-steps through all six cells; player idle/hurt animations and opponent sprites
-continue using their existing image files. The existing 81-frame special
-attack animation remains available as a fallback while the sheet loads.
+`ThemeManager.applyApplicationTheme()` sets Swing `UIManager` defaults for
+standard controls such as buttons, text fields, tables, and tooltips. The
+application applies these defaults before constructing its window, and
+`GameWindow` also applies them in its constructor. Custom-painted screens
+continue to use `ThemeManager` color and font methods directly.
 
-The renderer uses Java `BufferedImage` and Swing; it does not implement a
-JavaScript `Uint8ClampedArray` buffer or generate a new silhouette outline.
-The supplied sheet already contains transparent pixel-art frames, and the
-loader rejects an image with unexpected dimensions rather than silently
-cropping the wrong cells.
+`BattlePanel` places the timer in a compact top-center plaque and the math
+question in a separate scroll below it. The question scroll leaves more of the
+dojo arena visible; the level and difficulty scrolls and fighter status panels
+remain at the sides. `ThemeManager` owns reusable presentation choices, while
+`BattlePanel` owns battle-screen layout and `BattleEngine` continues to own
+combat rules.
 
 ## Latest GUI Fix: Dragging the Journey Path
 
@@ -228,6 +225,13 @@ Mouse events go to the component directly under the pointer; a parent panel
 does not automatically receive a label's drag events. Attaching the shared
 scroller to both labels and buttons lets users drag from either without
 changing which control selects a stage.
+
+### 5. Why use `ThemeManager` for Swing styling?
+
+`ThemeManager` keeps shared colors and fonts in one GUI helper and installs
+defaults through `UIManager`, so standard Swing controls use the same palette.
+Custom-painted components can still request the same values directly. It does
+not move screen layout or game rules out of their owning classes.
 
 ## Checks to Run Before Presenting
 

@@ -122,5 +122,6 @@ as different cases.”
 [ACTION / SCREEN CUE: Show the result screen, then return to Slide 7.]
 
 “That concludes our demo. Sumurai combines arithmetic practice with object-
-oriented modeling, combat rules, persistence, and a graphical interface.
+The GUI uses a centralized theme for consistent parchment, crimson, gold,
+navy, and ink styling across custom panels and standard Swing controls.
 Thank you.”

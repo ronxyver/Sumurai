@@ -1,9 +1,28 @@
 # Sumurai Developer Study Guide
 
-This guide describes the code currently in the repository. The latest GUI fix
-lets players drag the Journey path from both stage nodes and their labels.
-Earlier GUI changes added a dedicated battle-history screen and replaced
-battle-menu move pictures with text labels.
+This guide describes the code currently in the repository. The latest GUI
+update uses the Apprentice 6×6 sprite sheet for player move animations.
+Earlier GUI fixes let players drag the Journey path from both stage nodes and
+their labels, added a dedicated battle-history screen, and replaced battle-menu
+move pictures with text labels.
+
+## Latest GUI Update: Player Move Sprite Sheet
+
+`BattleArenaPanel` loads
+`assets/images/sprites/player/apprentice_samurai_spritesheet.png` in a
+`SwingWorker`, checks that it is 384×384, and crops its 36 transparent 64×64
+cells off the Swing Event Dispatch Thread. The six rows map to attack, special
+attack, shield, heal, buff, and debuff. Each frame is enlarged 3× using
+nearest-neighbor interpolation, preserving pixel edges. The animation timer
+steps through all six cells; player idle/hurt animations and opponent sprites
+continue using their existing image files. The existing 81-frame special
+attack animation remains available as a fallback while the sheet loads.
+
+The renderer uses Java `BufferedImage` and Swing; it does not implement a
+JavaScript `Uint8ClampedArray` buffer or generate a new silhouette outline.
+The supplied sheet already contains transparent pixel-art frames, and the
+loader rejects an image with unexpected dimensions rather than silently
+cropping the wrong cells.
 
 ## Latest GUI Fix: Dragging the Journey Path
 

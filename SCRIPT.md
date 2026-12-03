@@ -10,6 +10,8 @@
 “Hello, our project is Sumurai, a Java Swing math-combat game. We wanted to
 make arithmetic practice more interactive. A player solves a math problem to
 use a move, and victories help them progress through a 100-stage Journey.
+The player's move animations use a transparent 6-by-6 sprite sheet, scaled
+with nearest-neighbor interpolation to keep the pixel art sharp.
 Students can play as a guest, so a saved account is not needed to try the game.
 If the timer expires, the fighter with more remaining HP wins; equal HP is a
 draw. Forfeiting remains a loss.”
@@ -84,11 +86,12 @@ timestamp. The Home button returns to the Journey.”
 
 [ACTION / SCREEN CUE: Click **PLAY AS GUEST**, start Journey stage 1, and choose
 **Special Attack**. Solve each displayed question and submit the correct
-answer.]
+answer. Point out the matching six-frame player animation.]
 
-“A correct answer lets the selected move land. Four 22-point Special Attacks
-are enough to defeat the 70-HP Apprentice. The result screen records the
-victory, awards experience, and unlocks the next Journey stage.”
+“A correct answer lets the selected move land. Its animation is cropped from
+the corresponding row of the player sprite sheet. Four 22-point Special
+Attacks are enough to defeat the 70-HP Apprentice. The result screen records
+the victory, awards experience, and unlocks the next Journey stage.”
 
 [ACTION / SCREEN CUE: Return to the Journey and demonstrate scrolling by
 dragging from a stage label as well as a node.]

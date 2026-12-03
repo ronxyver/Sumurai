@@ -13,6 +13,8 @@
 - **Core loop:** Choose a move, solve a generated question, see the combat
   result, and progress through the Journey. If the timer expires, higher
   remaining HP wins; equal HP results in a draw.
+- Player move animations are cropped from a transparent 6×6 sprite sheet and
+  scaled with nearest-neighbor interpolation to preserve sharp pixel art.
 - **Source tour:** `src/com/sumurai/Main.java`,
   `src/com/sumurai/gui/GameWindow.java`.
 
@@ -168,8 +170,9 @@ build is required.
    Special Attack deals 22 damage).
 4. Show the victory result and return to the Journey.
 
-**Expected:** The correct move reduces opponent health, the game records the
-win, awards 25 experience, and unlocks stage 2 for this guest session.
+**Expected:** The correct move reduces opponent health and plays the matching
+player sprite-sheet animation. The game records the win, awards 25 experience,
+and unlocks stage 2 for this guest session.
 
 ### Timeout Rule: Remaining HP Decides
 

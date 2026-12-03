@@ -24,6 +24,8 @@ questions to use combat moves, survive timed battles, and progress through a
   accuracy, and average answer time
 - Practice battles that do not unlock Journey stages
 - Animated character sprites and a Japanese-inspired Swing interface
+- Player combat moves use the transparent 6×6 Apprentice sprite sheet, with
+  nearest-neighbor integer scaling for crisp pixel-art frames
 
 ---
 
@@ -261,6 +263,8 @@ Sumurai/
 │   ├── fonts/
 │   ├── gifs/
 │   └── images/              # Backgrounds, character sprites, move animations
+│       └── sprites/player/apprentice_samurai_spritesheet.png
+│                             # 6×6, 64px animation frames for player moves
 ├── data/                    # Runtime account and battle-history files (ignored)
 ├── docs/                    # Project proposal, file map, and blueprint
 ├── screenshots/

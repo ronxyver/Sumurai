@@ -29,13 +29,11 @@ import java.awt.Color;
 import java.awt.Cursor;
 import java.awt.Dimension;
 import java.awt.FlowLayout;
-import java.awt.Font;
 import java.awt.FontMetrics;
 import java.awt.GradientPaint;
 import java.awt.Graphics;
 import java.awt.Graphics2D;
 import java.awt.GridLayout;
-import java.awt.Insets;
 import java.awt.Polygon;
 import java.awt.RenderingHints;
 import java.awt.event.FocusAdapter;
@@ -50,10 +48,10 @@ import java.util.function.BiConsumer;
 import java.util.function.Consumer;
 
 /**
- * Battle screen matching the Sumurai dojo reference layout:
- * top level/difficulty scrolls, full-bleed dojo arena, connected central wooden
- * timer & question shrine, floating fighter HP/status HUDs, 6-slot wooden move
- * rack with icons, and a bottom parchment battle log scroll on the tatami floor.
+ * Battle screen matching the Sumurai dojo layout:
+ * top level/timer/difficulty header row, compact upper-wall question scroll
+ * that leaves the dojo floor and fighters unobstructed, floating fighter HUDs,
+ * 6-slot wooden move rack, and a bottom parchment battle log scroll on the tatami floor.
  */
 public final class BattlePanel extends JPanel {
     /** Timed status effects that can be shown under a fighter's HP bar. */
@@ -64,10 +62,10 @@ public final class BattlePanel extends JPanel {
     private static final int ANSWER_TICK_MS = 100;
     private static final String ANSWER_PLACEHOLDER = "Type your answer";
 
-    // Palette matched to the dojo reference UI
+    // Unified Sumurai dojo palette
     private static final Color SCROLL_LIGHT = new Color(250, 243, 228);
     private static final Color SCROLL_DARK = new Color(233, 217, 188);
-    private static final Color INK_COLOR = new Color(34, 28, 24);
+    private static final Color INK_COLOR = new Color(34, 24, 24);
     private static final Color PLACEHOLDER_GRAY = new Color(128, 120, 110);
     private static final Color WOOD_DARK = new Color(62, 37, 22);
     private static final Color WOOD_MID = new Color(102, 64, 40);
@@ -90,7 +88,7 @@ public final class BattlePanel extends JPanel {
     private static final Color CHIP_SHIELD_BG = new Color(212, 174, 96);
     private static final Color CHIP_BUFF_BG = new Color(92, 168, 92);
     private static final Color CHIP_DEBUFF_BG = new Color(184, 54, 54);
-    private static final Color SUBMIT_BG = new Color(78, 66, 58);
+    private static final Color SUBMIT_DISABLED_BG = new Color(136, 122, 108);
 
     private final BattleEngine battleEngine;
     private final BiConsumer<BattleOutcome, BattleResultMetrics> onFinished;
@@ -99,20 +97,22 @@ public final class BattlePanel extends JPanel {
     private final MoveActionButton[] moveButtons;
     private final int[] cooldowns;
 
-    // Top scrolls
+    // Top scrolls & compact top-center timer plaque
     private final JLabel levelLabel = new JLabel("Level 1: Apprentice", SwingConstants.CENTER);
     private final JLabel difficultyLabel = new JLabel("Difficulty: Easy", SwingConstants.CENTER);
-    private final ScrollBanner levelBanner = new ScrollBanner(levelLabel, 14);
-    private final ScrollBanner difficultyBanner = new ScrollBanner(difficultyLabel, 14);
+    private final ScrollBanner levelBanner = new ScrollBanner(levelLabel, 14, 16);
+    private final ScrollBanner difficultyBanner = new ScrollBanner(difficultyLabel, 14, 16);
 
-    // Center shrine (timer + question scroll)
     private final JLabel timerLabel = new JLabel("Time left: 1:00", SwingConstants.CENTER);
     private final CountdownBar battleBar = new CountdownBar();
+    private final TimerPlaquePanel timerPlaque = new TimerPlaquePanel();
+
+    // Compact upper-center question scroll (leaves dojo floor & fighters unobstructed)
     private final JLabel questionLabel = new JLabel("Choose a move", SwingConstants.CENTER);
     private final CountdownBar answerBar = new CountdownBar();
     private final JTextField answerField = new JTextField();
-    private final JButton submitButton = new JButton("Submit");
-    private final CentralShrinePanel centralShrine = new CentralShrinePanel();
+    private final JButton submitButton = createSubmitButton();
+    private final QuestionScrollPanel questionScroll = new QuestionScrollPanel();
 
     // Floating fighter HUDs
     private final JPanel playerHud;
@@ -129,7 +129,7 @@ public final class BattlePanel extends JPanel {
     // Move rack & bottom tatami elements
     private final MoveRackPanel moveRack = new MoveRackPanel();
     private final JTextArea battleLog = new JTextArea();
-    private final ScrollBanner logScrollBanner = new ScrollBanner(null, 16);
+    private final ScrollBanner logScrollBanner = new ScrollBanner(null, 16, 14);
     private final JButton menuButton = createCornerButton("Menu");
     private final JButton forfeitButton = createCornerButton("Forfeit");
 
@@ -194,7 +194,7 @@ public final class BattlePanel extends JPanel {
                 true
         );
 
-        configureCentralShrine();
+        configureTopCenterHud();
         configureMoveRack();
         configureBottomArea();
 
@@ -212,13 +212,13 @@ public final class BattlePanel extends JPanel {
         };
         rootStage.setOpaque(false);
 
-        // Layer ordering: arena backdrop (0), HUDs & central shrine (1), move rack & bottom log (2)
         rootStage.add(arena, Integer.valueOf(0));
         rootStage.add(levelBanner, Integer.valueOf(1));
         rootStage.add(difficultyBanner, Integer.valueOf(1));
         rootStage.add(playerHud, Integer.valueOf(1));
         rootStage.add(opponentHud, Integer.valueOf(1));
-        rootStage.add(centralShrine, Integer.valueOf(2));
+        rootStage.add(timerPlaque, Integer.valueOf(2));
+        rootStage.add(questionScroll, Integer.valueOf(2));
         rootStage.add(moveRack, Integer.valueOf(2));
         rootStage.add(logScrollBanner, Integer.valueOf(2));
         rootStage.add(menuButton, Integer.valueOf(2));
@@ -242,10 +242,14 @@ public final class BattlePanel extends JPanel {
     public void setLevelInfo(String level, String difficulty) {
         if (level != null && !level.trim().isEmpty()) {
             levelLabel.setText(level.trim());
+            levelBanner.fitLabelFont();
         }
         boolean hasDifficulty = difficulty != null && !difficulty.trim().isEmpty();
         difficultyLabel.setText(hasDifficulty ? difficulty.trim() : "");
         difficultyBanner.setVisible(hasDifficulty);
+        if (hasDifficulty) {
+            difficultyBanner.fitLabelFont();
+        }
     }
 
     /** Shows (seconds > 0) or hides (seconds <= 0) a timed effect under the player's HP bar. */
@@ -301,47 +305,58 @@ public final class BattlePanel extends JPanel {
         int tatamiY = arenaH + rackH;
         int tatamiH = Math.max(64, h - tatamiY);
 
-        // Full-width dojo arena covers top 70%
         arena.setBounds(0, 0, w, arenaH);
 
-        // Central wooden shrine hangs from under the top beam (y=12) down onto the stage ledge
-        int shrineW = Math.max(350, Math.min(450, (int) Math.round(w * 0.41)));
-        int shrineX = (w - shrineW) / 2;
-        int shrineY = 12;
-        int shrineH = Math.max(280, arenaH - 18);
-        centralShrine.setBounds(shrineX, shrineY, shrineW, shrineH);
-        arena.setCenterObstructionBounds(shrineX, shrineW);
+        // 1. Top header row: Level scroll (left), compact Timer crest (center), Difficulty scroll (right)
+        int timerW = Math.max(230, Math.min(290, (int) Math.round(w * 0.26)));
+        int timerH = 62;
+        int timerX = (w - timerW) / 2;
+        int topY = 12;
+        timerPlaque.setBounds(timerX, topY, timerW, timerH);
 
-        // Top-left and top-right hanging scrolls
-        int sideAvailable = Math.max(170, shrineX - 28);
-        int leftScrollW = Math.min(255, sideAvailable);
-        int rightScrollW = Math.min(220, sideAvailable);
-        int scrollH = 54;
-        levelBanner.setBounds(14, 20, leftScrollW, scrollH);
-        difficultyBanner.setBounds(w - rightScrollW - 14, 20, rightScrollW, scrollH);
+        int sideAvailable = Math.max(165, timerX - 24);
+        int leftScrollW = Math.min(250, sideAvailable);
+        int rightScrollW = Math.min(215, sideAvailable);
+        int scrollH = 52;
+        levelBanner.setBounds(14, topY + 4, leftScrollW, scrollH);
+        difficultyBanner.setBounds(w - rightScrollW - 14, topY + 4, rightScrollW, scrollH);
+        levelBanner.fitLabelFont();
+        difficultyBanner.fitLabelFont();
 
-        // Floating fighter HUDs directly below the top scrolls
-        int hudY = 20 + scrollH + 8;
-        int hudH = 120;
-        int hudW = Math.min(265, sideAvailable);
+        // 2. Compact hanging question scroll in the upper-center wall (keeps lower dojo floor open)
+        int qScrollW = Math.max(296, Math.min(352, (int) Math.round(w * 0.32)));
+        int qScrollH = Math.max(146, Math.min(166, (int) Math.round(arenaH * 0.35)));
+        int qScrollX = (w - qScrollW) / 2;
+        int qScrollY = topY + timerH + 6;
+        questionScroll.setBounds(qScrollX, qScrollY, qScrollW, qScrollH);
+
+        // Pass a slim center gap so fighters stand naturally in the left & right halves without clipping
+        int centerClearW = Math.max(140, Math.min(200, qScrollW - 120));
+        arena.setCenterObstructionBounds((w - centerClearW) / 2, centerClearW);
+
+        // 3. Fighter HUDs tucked cleanly under the side scrolls
+        int hudY = topY + scrollH + 10;
+        int hudH = 112;
+        int hudW = Math.min(245, sideAvailable);
         playerHud.setBounds(18, hudY, hudW, hudH);
         opponentHud.setBounds(w - hudW - 18, hudY, hudW, hudH);
 
-        // Full-width wooden move rack immediately below the dojo stage ledge
+        // 4. Move rack & bottom tatami log
         moveRack.setBounds(0, arenaH, w, rackH);
 
-        // Bottom tatami floor elements: centered log scroll + corner Menu/Forfeit plaques
         int logW = Math.max(320, Math.min(460, (int) Math.round(w * 0.43)));
         int logH = Math.max(54, tatamiH - 14);
         int logX = (w - logW) / 2;
         int logY = tatamiY + (tatamiH - logH) / 2;
         logScrollBanner.setBounds(logX, logY, logW, logH);
 
-        int btnW = 92;
+        int btnW = 94;
         int btnH = 34;
         int btnY = tatamiY + (tatamiH - btnH) / 2;
         menuButton.setBounds(16, btnY, btnW, btnH);
         forfeitButton.setBounds(w - btnW - 16, btnY, btnW, btnH);
+
+        fitQuestionFont(qScrollW - 56);
     }
 
     private void paintTatamiFooter(Graphics g, int w, int h) {
@@ -355,7 +370,6 @@ public final class BattlePanel extends JPanel {
         g2.setPaint(new GradientPaint(0, tatamiY, TATAMI_TOP, 0, h, TATAMI_BOTTOM));
         g2.fillRect(0, tatamiY, w, h - tatamiY);
 
-        // Dark tatami borders & angled perspective mat seams
         g2.setColor(TATAMI_SEAM);
         g2.setStroke(new BasicStroke(3.2f));
         g2.drawLine(0, tatamiY, w, tatamiY);
@@ -374,27 +388,34 @@ public final class BattlePanel extends JPanel {
     // Component Construction
     // ------------------------------------------------------------------
 
-    private void configureCentralShrine() {
+    private void configureTopCenterHud() {
         timerLabel.setForeground(INK_COLOR);
-        timerLabel.setFont(ThemeManager.headingFont(32));
+        timerLabel.setFont(ThemeManager.headingFont(21));
 
-        battleBar.setPreferredSize(new Dimension(0, 16));
+        battleBar.setPreferredSize(new Dimension(0, 12));
         battleBar.setColors(TIME_BAR_FILL, BAR_DARK);
 
+        JPanel timerInner = new JPanel(new BorderLayout(0, 4));
+        timerInner.setOpaque(false);
+        timerInner.setBorder(BorderFactory.createEmptyBorder(7, 16, 8, 16));
+        timerInner.add(timerLabel, BorderLayout.CENTER);
+        timerInner.add(battleBar, BorderLayout.SOUTH);
+        timerPlaque.setContent(timerInner);
+
         questionLabel.setForeground(INK_COLOR);
-        questionLabel.setFont(ThemeManager.headingFont(42));
+        questionLabel.setFont(ThemeManager.headingFont(28));
 
         answerBar.setColors(ANSWER_YELLOW, ANSWER_TRACK);
-        answerBar.setPreferredSize(new Dimension(0, 26));
-        answerBar.setMaximumSize(new Dimension(Integer.MAX_VALUE, 26));
+        answerBar.setPreferredSize(new Dimension(0, 22));
+        answerBar.setMaximumSize(new Dimension(Integer.MAX_VALUE, 22));
 
-        answerField.setFont(new Font(Font.SANS_SERIF, Font.PLAIN, 17));
+        answerField.setFont(ThemeManager.bodyFont(14));
         answerField.setForeground(PLACEHOLDER_GRAY);
         answerField.setCaretColor(INK_COLOR);
         answerField.setBackground(new Color(253, 250, 244));
         answerField.setBorder(BorderFactory.createCompoundBorder(
                 BorderFactory.createLineBorder(WOOD_DARK, 2, true),
-                BorderFactory.createEmptyBorder(4, 10, 4, 10)));
+                BorderFactory.createEmptyBorder(3, 8, 3, 8)));
         answerField.addActionListener(event -> submitInline());
         answerField.addFocusListener(new FocusAdapter() {
             @Override
@@ -413,24 +434,7 @@ public final class BattlePanel extends JPanel {
             }
         });
 
-        submitButton.setFont(ThemeManager.headingFont(16));
-        submitButton.setForeground(Color.WHITE);
-        submitButton.setBackground(SUBMIT_BG);
-        submitButton.setOpaque(true);
-        submitButton.setContentAreaFilled(true);
-        submitButton.setBorderPainted(false);
-        submitButton.setFocusPainted(false);
-        submitButton.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
-        submitButton.setBorder(BorderFactory.createCompoundBorder(
-                BorderFactory.createLineBorder(WOOD_DARK, 2, true),
-                BorderFactory.createEmptyBorder(5, 16, 5, 16)));
         submitButton.addActionListener(event -> submitInline());
-
-        JPanel upperBoard = new JPanel(new BorderLayout(0, 6));
-        upperBoard.setOpaque(false);
-        upperBoard.setBorder(BorderFactory.createEmptyBorder(8, 22, 10, 22));
-        upperBoard.add(timerLabel, BorderLayout.CENTER);
-        upperBoard.add(battleBar, BorderLayout.SOUTH);
 
         JPanel inputRow = new JPanel(new BorderLayout(8, 0));
         inputRow.setOpaque(false);
@@ -441,16 +445,59 @@ public final class BattlePanel extends JPanel {
         answerControls.setOpaque(false);
         answerControls.setLayout(new BoxLayout(answerControls, BoxLayout.Y_AXIS));
         answerControls.add(answerBar);
-        answerControls.add(Box.createVerticalStrut(8));
+        answerControls.add(Box.createVerticalStrut(6));
         answerControls.add(inputRow);
 
-        JPanel scrollInner = new JPanel(new BorderLayout(0, 6));
+        JPanel scrollInner = new JPanel(new BorderLayout(0, 4));
         scrollInner.setOpaque(false);
-        scrollInner.setBorder(BorderFactory.createEmptyBorder(14, 24, 14, 24));
+        scrollInner.setBorder(BorderFactory.createEmptyBorder(14, 22, 14, 22));
         scrollInner.add(questionLabel, BorderLayout.CENTER);
         scrollInner.add(answerControls, BorderLayout.SOUTH);
 
-        centralShrine.setSections(upperBoard, scrollInner);
+        questionScroll.setContent(scrollInner);
+    }
+
+    private JButton createSubmitButton() {
+        JButton button = new JButton("Submit") {
+            @Override
+            protected void paintComponent(Graphics g) {
+                Graphics2D g2 = (Graphics2D) g.create();
+                g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+
+                int w = getWidth();
+                int h = getHeight();
+                Color fill;
+                if (!isEnabled()) {
+                    fill = SUBMIT_DISABLED_BG;
+                } else if (getModel().isPressed()) {
+                    fill = ATTACK_RED.darker();
+                } else if (getModel().isRollover()) {
+                    fill = ATTACK_RED.brighter();
+                } else {
+                    fill = ATTACK_RED;
+                }
+
+                g2.setColor(fill);
+                g2.fill(new RoundRectangle2D.Double(1, 1, w - 2, h - 2, 8, 8));
+                g2.setColor(INK_COLOR);
+                g2.setStroke(new BasicStroke(1.8f));
+                g2.draw(new RoundRectangle2D.Double(1, 1, w - 2, h - 2, 8, 8));
+
+                g2.setFont(ThemeManager.headingFont(14));
+                g2.setColor(isEnabled() ? Color.WHITE : SCROLL_LIGHT);
+                FontMetrics fm = g2.getFontMetrics();
+                g2.drawString(getText(), (w - fm.stringWidth(getText())) / 2,
+                        (h + fm.getAscent() - fm.getDescent()) / 2);
+                g2.dispose();
+            }
+        };
+        button.setPreferredSize(new Dimension(84, 30));
+        button.setContentAreaFilled(false);
+        button.setBorderPainted(false);
+        button.setFocusPainted(false);
+        button.setOpaque(false);
+        button.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
+        return button;
     }
 
     private JPanel createFighterHud(String name, int maximumHealth, JProgressBar healthBar,
@@ -461,7 +508,7 @@ public final class BattlePanel extends JPanel {
 
         JLabel nameLabel = new JLabel(name, rightAligned ? SwingConstants.RIGHT : SwingConstants.LEFT);
         nameLabel.setForeground(INK_COLOR);
-        nameLabel.setFont(ThemeManager.headingFont(19));
+        nameLabel.setFont(ThemeManager.headingFont(18));
         hud.add(nameLabel, BorderLayout.NORTH);
 
         configureHealthBar(healthBar, maximumHealth, healthColor);
@@ -470,7 +517,7 @@ public final class BattlePanel extends JPanel {
         JPanel chips = new JPanel(new FlowLayout(
                 rightAligned ? FlowLayout.RIGHT : FlowLayout.LEFT, 8, 2));
         chips.setOpaque(false);
-        chips.setPreferredSize(new Dimension(0, 40));
+        chips.setPreferredSize(new Dimension(0, 36));
         chips.add(shield);
         chips.add(buff);
         chips.add(debuff);
@@ -497,7 +544,7 @@ public final class BattlePanel extends JPanel {
         battleLog.setWrapStyleWord(true);
         battleLog.setForeground(INK_COLOR);
         battleLog.setOpaque(false);
-        battleLog.setFont(new Font(Font.SANS_SERIF, Font.BOLD, 13));
+        battleLog.setFont(ThemeManager.boldBodyFont(13));
 
         JScrollPane logScroll = new JScrollPane(battleLog);
         logScroll.setBorder(BorderFactory.createEmptyBorder());
@@ -606,10 +653,23 @@ public final class BattlePanel extends JPanel {
     }
 
     private void setQuestionText(String text) {
-        String safe = text == null ? "" : text;
-        int fontSize = safe.length() > 14 ? 28 : (safe.length() > 10 ? 34 : 42);
-        questionLabel.setFont(ThemeManager.headingFont(fontSize));
-        questionLabel.setText(safe);
+        questionLabel.setText(text == null ? "" : text);
+        int availableW = questionScroll.getWidth() > 0 ? questionScroll.getWidth() - 56 : 260;
+        fitQuestionFont(availableW);
+    }
+
+    private void fitQuestionFont(int availableWidth) {
+        String text = questionLabel.getText();
+        if (text == null || text.isEmpty() || availableWidth <= 40) {
+            return;
+        }
+        for (int size = 28; size >= 18; size -= 2) {
+            questionLabel.setFont(ThemeManager.headingFont(size));
+            FontMetrics fm = questionLabel.getFontMetrics(questionLabel.getFont());
+            if (fm.stringWidth(text) <= availableWidth) {
+                return;
+            }
+        }
     }
 
     private void updateAnswerBar() {
@@ -875,43 +935,18 @@ public final class BattlePanel extends JPanel {
     // Custom Dojo UI Components
     // ------------------------------------------------------------------
 
-    /** Connected central wooden shrine holding the timer board above and question scroll below. */
-    private static final class CentralShrinePanel extends JPanel {
-        private JComponent upperComponent;
-        private JComponent lowerComponent;
-
-        private CentralShrinePanel() {
-            setLayout(null);
+    /** Compact top-center timber-framed timer crest aligned with the side scrolls. */
+    private static final class TimerPlaquePanel extends JPanel {
+        private TimerPlaquePanel() {
+            super(new BorderLayout());
             setOpaque(false);
         }
 
-        private void setSections(JComponent upper, JComponent lower) {
+        private void setContent(JComponent content) {
             removeAll();
-            this.upperComponent = upper;
-            this.lowerComponent = lower;
-            add(upper);
-            add(lower);
+            add(content, BorderLayout.CENTER);
             revalidate();
             repaint();
-        }
-
-        @Override
-        public void doLayout() {
-            int w = getWidth();
-            int h = getHeight();
-            int postW = 14;
-            int topLintelH = 14;
-            int midBeamH = 14;
-            int upperH = Math.max(92, (int) Math.round((h - topLintelH - midBeamH) * 0.34));
-
-            if (upperComponent != null) {
-                upperComponent.setBounds(postW + 4, topLintelH, w - 2 * postW - 8, upperH);
-            }
-            if (lowerComponent != null) {
-                int scrollTop = topLintelH + upperH + midBeamH + 6;
-                int scrollH = Math.max(130, h - scrollTop - 10);
-                lowerComponent.setBounds(postW + 14, scrollTop, w - 2 * postW - 28, scrollH);
-            }
         }
 
         @Override
@@ -921,80 +956,110 @@ public final class BattlePanel extends JPanel {
 
             int w = getWidth();
             int h = getHeight();
-            int postW = 14;
-            int topLintelH = 14;
-            int midBeamH = 14;
-            int upperH = Math.max(92, (int) Math.round((h - topLintelH - midBeamH) * 0.34));
 
-            // Left & right full-height wooden shrine posts
-            drawTimberRect(g2, 8, 6, postW, h - 6);
-            drawTimberRect(g2, w - 8 - postW, 6, postW, h - 6);
+            // Subtle drop shadow
+            g2.setColor(new Color(30, 20, 12, 50));
+            g2.fill(new RoundRectangle2D.Double(4, 5, w - 6, h - 6, 10, 10));
 
-            // Top overhanging wooden lintel
-            drawTimberRect(g2, 0, 0, w, topLintelH);
+            // Outer timber frame
+            g2.setPaint(new GradientPaint(0, 0, WOOD_LIGHT, 0, h, WOOD_DARK));
+            g2.fill(new RoundRectangle2D.Double(2, 1, w - 4, h - 3, 10, 10));
+            g2.setColor(INK_COLOR);
+            g2.setStroke(new BasicStroke(2.0f));
+            g2.draw(new RoundRectangle2D.Double(2, 1, w - 4, h - 3, 10, 10));
 
-            // Upper timer parchment board
-            int boardX = postW + 8;
-            int boardW = w - 2 * postW - 16;
-            g2.setPaint(new GradientPaint(0, topLintelH, SCROLL_LIGHT, 0, topLintelH + upperH, SCROLL_DARK));
-            g2.fillRect(boardX, topLintelH, boardW, upperH);
-            g2.setColor(WOOD_DARK);
-            g2.setStroke(new BasicStroke(2.2f));
-            g2.drawRect(boardX, topLintelH, boardW, upperH);
+            // Inner parchment plaque
+            int px = 9;
+            int py = 6;
+            int pw = w - 18;
+            int ph = h - 13;
+            g2.setPaint(new GradientPaint(0, py, SCROLL_LIGHT, 0, py + ph, SCROLL_DARK));
+            g2.fill(new RoundRectangle2D.Double(px, py, pw, ph, 6, 6));
+            g2.setColor(INK_COLOR);
+            g2.setStroke(new BasicStroke(1.6f));
+            g2.draw(new RoundRectangle2D.Double(px, py, pw, ph, 6, 6));
 
-            // Middle wooden crossbeam separating timer board and question scroll
-            int midY = topLintelH + upperH;
-            drawTimberRect(g2, 2, midY, w - 4, midBeamH);
+            g2.dispose();
+        }
+    }
 
-            // Suspended question scroll inside lower shrine chamber
-            int scrollTop = midY + midBeamH + 6;
-            int scrollBot = h - 8;
-            int scrollH = Math.max(120, scrollBot - scrollTop);
-            int scrollX = postW + 16;
-            int scrollW = w - 2 * postW - 32;
+    /**
+     * Compact hanging parchment scroll for the math question & answer input.
+     * Stays cleanly in the upper wall so the dojo floor and fighters are never covered.
+     */
+    private static final class QuestionScrollPanel extends JPanel {
+        private QuestionScrollPanel() {
+            super(new BorderLayout());
+            setOpaque(false);
+        }
 
-            // Wavy-edged parchment sheet
+        private void setContent(JComponent content) {
+            removeAll();
+            add(content, BorderLayout.CENTER);
+            revalidate();
+            repaint();
+        }
+
+        @Override
+        protected void paintComponent(Graphics g) {
+            Graphics2D g2 = (Graphics2D) g.create();
+            g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+
+            int w = getWidth();
+            int h = getHeight();
+            int rodH = 10;
+            int scrollX = 12;
+            int scrollW = w - 24;
+            int scrollTop = rodH - 2;
+            int scrollBot = h - rodH + 2;
+            int scrollH = Math.max(80, scrollBot - scrollTop);
+
+            // Subtle shadow behind parchment
+            g2.setColor(new Color(30, 20, 12, 45));
+            g2.fillRect(scrollX + 3, scrollTop + 3, scrollW, scrollH);
+
+            // Gently scalloped parchment edges
             GeneralPath sheet = new GeneralPath();
-            sheet.moveTo(scrollX, scrollTop + 6);
-            sheet.lineTo(scrollX + scrollW, scrollTop + 6);
-            int waves = 5;
-            double segH = (scrollH - 12) / (double) waves;
+            sheet.moveTo(scrollX, scrollTop);
+            sheet.lineTo(scrollX + scrollW, scrollTop);
+            int waves = 3;
+            double segH = scrollH / (double) waves;
             for (int i = 0; i < waves; i++) {
-                double y1 = scrollTop + 6 + i * segH;
+                double y1 = scrollTop + i * segH;
                 double yMid = y1 + segH * 0.5;
                 double y2 = y1 + segH;
-                double dx = (i % 2 == 0) ? 4.0 : -3.0;
+                double dx = (i % 2 == 0) ? 3.5 : -2.5;
                 sheet.quadTo(scrollX + scrollW + dx, yMid, scrollX + scrollW, y2);
             }
-            sheet.lineTo(scrollX, scrollTop + scrollH - 6);
+            sheet.lineTo(scrollX, scrollBot);
             for (int i = waves - 1; i >= 0; i--) {
-                double y1 = scrollTop + 6 + (i + 1) * segH;
+                double y1 = scrollTop + (i + 1) * segH;
                 double yMid = y1 - segH * 0.5;
-                double y2 = scrollTop + 6 + i * segH;
-                double dx = (i % 2 == 0) ? -4.0 : 3.0;
+                double y2 = scrollTop + i * segH;
+                double dx = (i % 2 == 0) ? -3.5 : 2.5;
                 sheet.quadTo(scrollX + dx, yMid, scrollX, y2);
             }
             sheet.closePath();
 
             g2.setPaint(new GradientPaint(0, scrollTop, SCROLL_LIGHT, 0, scrollBot, SCROLL_DARK));
             g2.fill(sheet);
-            g2.setColor(WOOD_DARK);
+            g2.setColor(INK_COLOR);
             g2.setStroke(new BasicStroke(2.0f));
             g2.draw(sheet);
 
-            // Top and bottom horizontal wooden scroll rods
-            drawTimberRect(g2, scrollX - 8, scrollTop, scrollW + 16, 10);
-            drawTimberRect(g2, scrollX - 8, scrollBot - 10, scrollW + 16, 10);
+            // Top & bottom horizontal wooden scroll rollers
+            drawRoller(g2, 4, 1, w - 8, rodH);
+            drawRoller(g2, 4, h - rodH - 1, w - 8, rodH);
 
             g2.dispose();
         }
 
-        private void drawTimberRect(Graphics2D g2, int x, int y, int width, int height) {
+        private void drawRoller(Graphics2D g2, int x, int y, int width, int height) {
             g2.setPaint(new GradientPaint(x, y, WOOD_LIGHT, x, y + height, WOOD_DARK));
-            g2.fill(new RoundRectangle2D.Double(x, y, width, height, 4, 4));
+            g2.fill(new RoundRectangle2D.Double(x, y, width, height, 6, 6));
             g2.setColor(INK_COLOR);
             g2.setStroke(new BasicStroke(1.8f));
-            g2.draw(new RoundRectangle2D.Double(x, y, width, height, 4, 4));
+            g2.draw(new RoundRectangle2D.Double(x, y, width, height, 6, 6));
         }
     }
 
@@ -1085,18 +1150,22 @@ public final class BattlePanel extends JPanel {
             g2.setStroke(new BasicStroke(selected ? 3.2f : 2.2f));
             g2.draw(new RoundRectangle2D.Double(2, 2, w - 4, h - 4, 12, 12));
 
-            // Draw move emblem on the left side
-            int iconSize = Math.min(34, h - 20);
-            int iconX = 12;
+            int iconSize = Math.min(32, h - 22);
+            int iconX = 10;
             int iconY = (h - iconSize) / 2;
             drawMoveIcon(g2, title.toLowerCase(Locale.ROOT), iconX, iconY, iconSize);
 
-            // Draw move name & status on the right side
-            int textAreaX = iconX + iconSize + 6;
-            int textAreaW = Math.max(40, w - textAreaX - 8);
+            int textAreaX = iconX + iconSize + 4;
+            int textAreaW = Math.max(36, w - textAreaX - 6);
 
-            g2.setFont(ThemeManager.headingFont(16));
-            FontMetrics titleFm = g2.getFontMetrics();
+            FontMetrics titleFm = g2.getFontMetrics(ThemeManager.headingFont(16));
+            for (int size = 16; size >= 12; size--) {
+                g2.setFont(ThemeManager.headingFont(size));
+                titleFm = g2.getFontMetrics();
+                if (titleFm.stringWidth(title) <= textAreaW) {
+                    break;
+                }
+            }
             int titleX = textAreaX + (textAreaW - titleFm.stringWidth(title)) / 2;
             int titleY = h / 2 - 2;
             g2.setColor(textColor);
@@ -1118,7 +1187,6 @@ public final class BattlePanel extends JPanel {
             g2.setStroke(new BasicStroke(2f));
 
             if (key.contains("attack") && !key.contains("special")) {
-                // Diagonal katana blade
                 Polygon blade = new Polygon(
                         new int[]{x + size - 4, x + size - 1, x + 12, x + 9},
                         new int[]{y + 2, y + 6, y + size - 10, y + size - 13},
@@ -1128,13 +1196,11 @@ public final class BattlePanel extends JPanel {
                 g2.fill(blade);
                 g2.setColor(INK_COLOR);
                 g2.draw(blade);
-                // Guard & hilt
                 g2.setStroke(new BasicStroke(3f));
                 g2.drawLine(x + 7, y + size - 14, x + 15, y + size - 6);
                 g2.setColor(new Color(92, 54, 34));
                 g2.drawLine(x + 10, y + size - 10, x + 3, y + size - 3);
             } else if (key.contains("special")) {
-                // Rolled scroll
                 g2.setColor(SCROLL_LIGHT);
                 g2.fillRect(x + 6, y + 6, size - 12, size - 12);
                 g2.setColor(INK_COLOR);
@@ -1148,7 +1214,6 @@ public final class BattlePanel extends JPanel {
                 g2.drawLine(x + 10, y + 13, x + size - 10, y + 13);
                 g2.drawLine(x + 10, y + 18, x + size - 10, y + 18);
             } else if (key.contains("shield")) {
-                // Heater shield emblem
                 Polygon shield = new Polygon(
                         new int[]{cx - 11, cx + 11, cx + 11, cx, cx - 11},
                         new int[]{y + 4, y + 4, cy + 2, y + size - 3, cy + 2},
@@ -1168,7 +1233,6 @@ public final class BattlePanel extends JPanel {
                 g2.setColor(INK_COLOR);
                 g2.draw(inner);
             } else if (key.contains("heal")) {
-                // Crimson heart
                 GeneralPath heart = new GeneralPath();
                 heart.moveTo(cx, y + size - 5);
                 heart.curveTo(x + 2, cy + 2, x + 2, y + 4, cx, y + 11);
@@ -1178,7 +1242,6 @@ public final class BattlePanel extends JPanel {
                 g2.setColor(INK_COLOR);
                 g2.draw(heart);
             } else if (key.contains("buff")) {
-                // Crimson Torii gate
                 g2.setColor(new Color(184, 38, 42));
                 g2.fillRect(x + 3, y + 5, size - 6, 4);
                 g2.fillRect(x + 6, y + 12, size - 12, 3);
@@ -1190,17 +1253,14 @@ public final class BattlePanel extends JPanel {
                 g2.drawRect(x + 8, y + 9, 4, size - 12);
                 g2.drawRect(x + size - 12, y + 9, 4, size - 12);
             } else {
-                // Crimson Oni demon mask
                 g2.setColor(new Color(188, 38, 44));
                 g2.fillRoundRect(x + 6, y + 7, size - 12, size - 11, 8, 8);
                 g2.setColor(INK_COLOR);
                 g2.drawRoundRect(x + 6, y + 7, size - 12, size - 11, 8, 8);
-                // Horns
                 g2.setColor(SCROLL_LIGHT);
                 g2.fillPolygon(new int[]{x + 8, x + 12, x + 9}, new int[]{y + 8, y + 8, y + 2}, 3);
                 g2.fillPolygon(new int[]{x + size - 12, x + size - 8, x + size - 9},
                         new int[]{y + 8, y + 8, y + 2}, 3);
-                // Eyes & mouth
                 g2.setColor(ANSWER_YELLOW);
                 g2.fillRect(x + 10, y + 13, 4, 3);
                 g2.fillRect(x + size - 14, y + 13, 4, 3);
@@ -1213,16 +1273,22 @@ public final class BattlePanel extends JPanel {
     /** Parchment scroll container with vertical wooden rollers on left & right ends. */
     private static final class ScrollBanner extends JPanel {
         private final int rodWidth;
+        private final JLabel titleLabel;
+        private final int maxFontSize;
 
-        private ScrollBanner(JComponent label, int rodWidth) {
+        private ScrollBanner(JComponent content, int rodWidth, int maxFontSize) {
             super(new BorderLayout());
             this.rodWidth = rodWidth;
+            this.maxFontSize = maxFontSize;
+            this.titleLabel = content instanceof JLabel ? (JLabel) content : null;
             setOpaque(false);
             setBorder(BorderFactory.createEmptyBorder(6, rodWidth + 6, 6, rodWidth + 6));
-            if (label != null) {
-                label.setForeground(INK_COLOR);
-                label.setFont(ThemeManager.headingFont(17));
-                add(label, BorderLayout.CENTER);
+            if (content != null) {
+                if (titleLabel != null) {
+                    titleLabel.setForeground(INK_COLOR);
+                    titleLabel.setFont(ThemeManager.headingFont(maxFontSize));
+                }
+                add(content, BorderLayout.CENTER);
             }
         }
 
@@ -1231,6 +1297,24 @@ public final class BattlePanel extends JPanel {
             add(component, BorderLayout.CENTER);
             revalidate();
             repaint();
+        }
+
+        private void fitLabelFont() {
+            if (titleLabel == null) {
+                return;
+            }
+            String text = titleLabel.getText();
+            int availW = getWidth() - (rodWidth + 8) * 2;
+            if (text == null || text.isEmpty() || availW <= 20) {
+                return;
+            }
+            for (int size = maxFontSize; size >= 11; size--) {
+                titleLabel.setFont(ThemeManager.headingFont(size));
+                FontMetrics fm = titleLabel.getFontMetrics(titleLabel.getFont());
+                if (fm.stringWidth(text) <= availW) {
+                    return;
+                }
+            }
         }
 
         @Override
@@ -1245,7 +1329,6 @@ public final class BattlePanel extends JPanel {
             int bodyY = 5;
             int bodyH = Math.max(12, h - 10);
 
-            // Subtle drop shadow
             g2.setColor(new Color(30, 20, 12, 55));
             g2.fillRect(bodyX + 2, bodyY + 3, bodyW, bodyH);
 
@@ -1321,7 +1404,7 @@ public final class BattlePanel extends JPanel {
             g2.draw(new RoundRectangle2D.Double(1, 1, w - 2, h - 2, arc, arc));
 
             if (!text.isEmpty()) {
-                g2.setFont(ThemeManager.boldBodyFont(Math.max(12, h - 10)));
+                g2.setFont(ThemeManager.boldBodyFont(Math.max(11, h - 8)));
                 FontMetrics fm = g2.getFontMetrics();
                 int tx = (w - fm.stringWidth(text)) / 2;
                 int ty = (h + fm.getAscent() - fm.getDescent()) / 2;

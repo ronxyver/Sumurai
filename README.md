@@ -21,6 +21,7 @@ questions to use combat moves, survive timed battles, and progress through a
   accuracy, and average answer time
 - Practice battles that do not unlock Journey stages
 - Animated character sprites and a Japanese-inspired Swing interface
+- A centralized parchment, crimson, gold, and navy theme for panels and Swing controls
 
 ## Requirements and Dependencies
 

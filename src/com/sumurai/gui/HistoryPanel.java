@@ -1,3 +1,4 @@
+// OWNER: Franchesca Denise B. Manila
 package com.sumurai.gui;
 
 import javax.swing.BorderFactory;
@@ -15,39 +16,52 @@ import java.awt.BasicStroke;
 import java.awt.BorderLayout;
 import java.awt.Color;
 import java.awt.Component;
+import java.awt.Cursor;
 import java.awt.Dimension;
 import java.awt.FlowLayout;
-import java.awt.Font;
+import java.awt.FontMetrics;
+import java.awt.GradientPaint;
 import java.awt.Graphics;
 import java.awt.Graphics2D;
 import java.awt.RenderingHints;
+import java.awt.geom.RoundRectangle2D;
 import java.util.List;
+import java.util.Locale;
 import java.util.Objects;
 
+/** Recent battle history screen aligned to the Sumurai dojo scroll & tatami concept. */
 public final class HistoryPanel extends JPanel {
-    private static final Color PARCHMENT_BG = new Color(0xF6, 0xEA, 0xCF);
-    private static final Color PARCHMENT_ALT = new Color(0xEB, 0xDC, 0xBC);
-    private static final Color PARCHMENT_SHADOW = new Color(0xE0, 0xCE, 0xAA);
-    private static final Color WOOD_PRIMARY = new Color(0x5A, 0x3A, 0x22);
-    private static final Color WOOD_DARK = new Color(0x3B, 0x23, 0x13);
-    private static final Color INK_COLOR = new Color(0x22, 0x1C, 0x18);
-    private static final Color GOLD_FILL = new Color(0xDC, 0xB3, 0x42);
-    private static final Color VICTORY_TEXT = new Color(0x2E, 0x7D, 0x32);
-    private static final Color DEFEAT_TEXT = new Color(0xB3, 0x26, 0x24);
-    private static final Color CRIMSON_BTN = new Color(0xB3, 0x26, 0x24);
-    private static final Color DOJO_WALL = new Color(0x46, 0x3A, 0x32);
-    private static final Color DOJO_BEAM = new Color(0x2B, 0x21, 0x1B);
-    private static final Color SHOJI_PAPER = new Color(0xD8, 0xD0, 0xC1);
+    // Unified Sumurai dojo palette
+    private static final Color DOJO_WALL_TOP = new Color(243, 236, 224);
+    private static final Color DOJO_WALL_BOTTOM = new Color(230, 222, 200);
+    private static final Color SUN_DISC = new Color(198, 66, 66, 185);
+    private static final Color BAMBOO_STALK = new Color(148, 170, 128, 165);
+    private static final Color BAMBOO_JOINT = new Color(114, 138, 96, 195);
+    private static final Color WOOD_DARK = new Color(62, 37, 22);
+    private static final Color WOOD_MID = new Color(102, 64, 40);
+    private static final Color WOOD_LIGHT = new Color(142, 95, 60);
+    private static final Color TATAMI_TOP = new Color(204, 178, 130);
+    private static final Color TATAMI_BOTTOM = new Color(180, 152, 104);
+    private static final Color TATAMI_SEAM = new Color(46, 36, 26);
+
+    private static final Color SCROLL_LIGHT = new Color(250, 243, 228);
+    private static final Color SCROLL_DARK = new Color(233, 217, 188);
+    private static final Color ROW_ALT = new Color(242, 231, 208);
+    private static final Color INK_COLOR = new Color(34, 24, 24);
+    private static final Color GOLD_FILL = new Color(242, 201, 76);
+    private static final Color VICTORY_TEXT = new Color(46, 125, 50);
+    private static final Color DEFEAT_TEXT = new Color(168, 34, 42);
+    private static final Color CRIMSON_BTN = new Color(168, 34, 42);
 
     public HistoryPanel(List<String> history, Runnable onBack) {
         Objects.requireNonNull(history, "history");
         Objects.requireNonNull(onBack, "onBack");
 
-        setLayout(new BorderLayout(0, 18));
-        setBorder(BorderFactory.createEmptyBorder(20, 60, 28, 60));
+        setLayout(new BorderLayout(0, 16));
+        setBorder(BorderFactory.createEmptyBorder(26, 56, 22, 56));
 
         HangingScrollBanner header = new HangingScrollBanner("Recent Battles");
-        header.setPreferredSize(new Dimension(520, 96));
+        header.setPreferredSize(new Dimension(500, 84));
 
         JPanel headerWrapper = new JPanel(new FlowLayout(FlowLayout.CENTER, 0, 0));
         headerWrapper.setOpaque(false);
@@ -75,29 +89,29 @@ public final class HistoryPanel extends JPanel {
 
         WoodenScrollFrame contentFrame = new WoodenScrollFrame();
         contentFrame.setLayout(new BorderLayout());
-        contentFrame.setBorder(BorderFactory.createEmptyBorder(24, 24, 24, 24));
+        contentFrame.setBorder(BorderFactory.createEmptyBorder(22, 22, 22, 22));
 
         if (history.isEmpty()) {
             contentFrame.add(createEmptyState(), BorderLayout.CENTER);
         } else {
             JTable table = createStyledTable(model);
             JScrollPane scrollPane = new JScrollPane(table);
-            scrollPane.setBorder(BorderFactory.createLineBorder(WOOD_DARK, 2));
-            scrollPane.getViewport().setBackground(PARCHMENT_BG);
+            scrollPane.setBorder(BorderFactory.createLineBorder(INK_COLOR, 2));
+            scrollPane.getViewport().setBackground(SCROLL_LIGHT);
             scrollPane.setOpaque(false);
             contentFrame.add(scrollPane, BorderLayout.CENTER);
         }
 
         JPanel centerWrapper = new JPanel(new BorderLayout());
         centerWrapper.setOpaque(false);
-        centerWrapper.setBorder(BorderFactory.createEmptyBorder(0, 40, 0, 40));
+        centerWrapper.setBorder(BorderFactory.createEmptyBorder(0, 32, 4, 32));
         centerWrapper.add(contentFrame, BorderLayout.CENTER);
         add(centerWrapper, BorderLayout.CENTER);
 
         JButton backButton = createStyledButton("Home");
         backButton.addActionListener(event -> onBack.run());
 
-        JPanel actions = new JPanel(new FlowLayout(FlowLayout.CENTER, 0, 0));
+        JPanel actions = new JPanel(new FlowLayout(FlowLayout.CENTER, 0, 4));
         actions.setOpaque(false);
         actions.add(backButton);
         add(actions, BorderLayout.SOUTH);
@@ -105,17 +119,17 @@ public final class HistoryPanel extends JPanel {
 
     private JTable createStyledTable(DefaultTableModel model) {
         JTable table = new JTable(model);
-        table.setRowHeight(42);
-        table.setFont(new Font("SansSerif", Font.PLAIN, 18));
+        table.setRowHeight(40);
+        table.setFont(ThemeManager.bodyFont(16));
         table.setForeground(INK_COLOR);
-        table.setBackground(PARCHMENT_BG);
-        table.setGridColor(new Color(0xC8, 0xB6, 0x96));
+        table.setBackground(SCROLL_LIGHT);
+        table.setGridColor(new Color(204, 184, 150));
         table.setShowVerticalLines(false);
         table.setRowSelectionAllowed(false);
         table.setFocusable(false);
 
         JTableHeader header = table.getTableHeader();
-        header.setPreferredSize(new Dimension(0, 44));
+        header.setPreferredSize(new Dimension(0, 42));
         header.setReorderingAllowed(false);
         header.setDefaultRenderer(new DefaultTableCellRenderer() {
             @Override
@@ -125,11 +139,11 @@ public final class HistoryPanel extends JPanel {
                 JLabel label = (JLabel) super.getTableCellRendererComponent(
                         tbl, value, isSelected, hasFocus, row, column);
                 label.setHorizontalAlignment(SwingConstants.CENTER);
-                label.setFont(new Font("SansSerif", Font.BOLD, 18));
-                label.setForeground(PARCHMENT_BG);
-                label.setBackground(WOOD_PRIMARY);
+                label.setFont(ThemeManager.headingFont(17));
+                label.setForeground(SCROLL_LIGHT);
+                label.setBackground(WOOD_MID);
                 label.setOpaque(true);
-                label.setBorder(BorderFactory.createMatteBorder(0, 0, 2, 0, WOOD_DARK));
+                label.setBorder(BorderFactory.createMatteBorder(0, 0, 2, 0, INK_COLOR));
                 return label;
             }
         });
@@ -142,13 +156,13 @@ public final class HistoryPanel extends JPanel {
                 JLabel label = (JLabel) super.getTableCellRendererComponent(
                         tbl, value, isSelected, hasFocus, row, column);
                 label.setHorizontalAlignment(SwingConstants.CENTER);
-                label.setBackground(row % 2 == 0 ? PARCHMENT_BG : PARCHMENT_ALT);
+                label.setBackground(row % 2 == 0 ? SCROLL_LIGHT : ROW_ALT);
                 label.setOpaque(true);
 
                 String text = value == null ? "" : value.toString();
                 if (column == 0) {
-                    label.setFont(new Font("SansSerif", Font.BOLD, 18));
-                    String upper = text.toUpperCase();
+                    label.setFont(ThemeManager.boldBodyFont(16));
+                    String upper = text.toUpperCase(Locale.ROOT);
                     if (upper.contains("WIN") || upper.contains("VICTORY")) {
                         label.setForeground(VICTORY_TEXT);
                     } else if (upper.contains("LOSS") || upper.contains("DEFEAT")) {
@@ -157,7 +171,7 @@ public final class HistoryPanel extends JPanel {
                         label.setForeground(INK_COLOR);
                     }
                 } else {
-                    label.setFont(new Font("SansSerif", Font.PLAIN, 18));
+                    label.setFont(ThemeManager.bodyFont(16));
                     label.setForeground(INK_COLOR);
                 }
                 return label;
@@ -172,13 +186,21 @@ public final class HistoryPanel extends JPanel {
     }
 
     private JPanel createEmptyState() {
-        JPanel panel = new JPanel(new BorderLayout());
-        panel.setBackground(PARCHMENT_BG);
-        panel.setBorder(BorderFactory.createLineBorder(WOOD_DARK, 2));
+        JPanel panel = new JPanel(new BorderLayout()) {
+            @Override
+            protected void paintComponent(Graphics g) {
+                Graphics2D g2 = (Graphics2D) g.create();
+                g2.setPaint(new GradientPaint(0, 0, SCROLL_LIGHT, 0, getHeight(), SCROLL_DARK));
+                g2.fillRect(0, 0, getWidth(), getHeight());
+                g2.dispose();
+            }
+        };
+        panel.setOpaque(false);
+        panel.setBorder(BorderFactory.createLineBorder(INK_COLOR, 2));
 
         JLabel message = new JLabel("No completed battles yet.", SwingConstants.CENTER);
         message.setForeground(INK_COLOR);
-        message.setFont(new Font("SansSerif", Font.BOLD, 22));
+        message.setFont(ThemeManager.headingFont(22));
         panel.add(message, BorderLayout.CENTER);
         return panel;
     }
@@ -191,49 +213,66 @@ public final class HistoryPanel extends JPanel {
 
         int w = getWidth();
         int h = getHeight();
+        int beamH = 14;
+        int floorY = (int) Math.round(h * 0.78);
+        int deckH = 16;
 
-        g2.setColor(DOJO_WALL);
-        g2.fillRect(0, 0, w, h);
+        g2.setPaint(new GradientPaint(0, beamH, DOJO_WALL_TOP, 0, floorY, DOJO_WALL_BOTTOM));
+        g2.fillRect(0, 0, w, floorY);
 
-        int floorY = (int) (h * 0.72);
-        g2.setColor(new Color(0x8C, 0x83, 0x6B));
+        int sunR = Math.max(52, Math.min(76, w / 13));
+        g2.setColor(SUN_DISC);
+        g2.fillOval((int) (w * 0.22) - sunR, (int) (floorY * 0.44) - sunR, sunR * 2, sunR * 2);
+
+        drawBambooBackdrop(g2, w, floorY);
+
+        g2.setPaint(new GradientPaint(0, 0, WOOD_LIGHT, 0, beamH, WOOD_DARK));
+        g2.fillRect(0, 0, w, beamH);
+        g2.setColor(INK_COLOR);
+        g2.setStroke(new BasicStroke(2.2f));
+        g2.drawLine(0, beamH, w, beamH);
+
+        g2.setPaint(new GradientPaint(0, floorY - deckH, WOOD_MID, 0, floorY, WOOD_DARK));
+        g2.fillRect(0, floorY - deckH, w, deckH);
+        g2.setColor(WOOD_LIGHT);
+        g2.fillRect(0, floorY - deckH + 2, w, 3);
+        g2.setColor(INK_COLOR);
+        g2.drawLine(0, floorY - deckH, w, floorY - deckH);
+
+        g2.setPaint(new GradientPaint(0, floorY, TATAMI_TOP, 0, h, TATAMI_BOTTOM));
         g2.fillRect(0, floorY, w, h - floorY);
 
-        g2.setColor(DOJO_BEAM);
-        g2.fillRect(0, floorY - 8, w, 12);
-        int sideW = Math.max(90, w / 8);
-        g2.fillRect(sideW, 0, 14, floorY);
-        g2.fillRect(w - sideW - 14, 0, 14, floorY);
-
-        g2.setColor(SHOJI_PAPER);
-        g2.fillRect(0, 20, sideW, floorY - 28);
-        g2.fillRect(w - sideW, 20, sideW, floorY - 28);
-
-        g2.setColor(DOJO_BEAM);
-        g2.setStroke(new BasicStroke(3f));
-        for (int i = 1; i <= 4; i++) {
-            int y = 20 + ((floorY - 28) * i) / 5;
-            g2.drawLine(0, y, sideW, y);
-            g2.drawLine(w - sideW, y, w, y);
-        }
-        g2.drawLine(sideW / 2, 20, sideW / 2, floorY - 8);
-        g2.drawLine(w - sideW / 2, 20, w - sideW / 2, floorY - 8);
-
-        g2.setColor(new Color(0x52, 0x48, 0x3A));
-        for (int x = 0; x < w; x += 140) {
-            g2.drawLine(x, floorY, x - 60, h);
-        }
-
-        g2.setColor(new Color(0xF4, 0xB8, 0xC8, 160));
-        int[][] petals = {
-                {120, 140}, {210, 260}, {160, 410}, {320, 480},
-                {w - 150, 170}, {w - 220, 310}, {w - 130, 440}, {w - 300, 500}
-        };
-        for (int[] p : petals) {
-            g2.fillOval(p[0], p[1], 10, 6);
-        }
+        g2.setColor(TATAMI_SEAM);
+        g2.setStroke(new BasicStroke(3.0f));
+        g2.drawLine(0, floorY, w, floorY);
+        g2.drawLine((int) Math.round(w * 0.28), floorY, (int) Math.round(w * 0.17), h);
+        g2.drawLine((int) Math.round(w * 0.72), floorY, (int) Math.round(w * 0.83), h);
 
         g2.dispose();
+    }
+
+    private void drawBambooBackdrop(Graphics2D g2, int width, int floorY) {
+        int[] xPositions = {
+                18, 44, 72, 102, 138, 174,
+                width - 182, width - 146, width - 110, width - 80, width - 52, width - 26
+        };
+        int[] widths = {8, 11, 7, 10, 8, 11, 11, 8, 10, 7, 11, 8};
+
+        for (int i = 0; i < xPositions.length; i++) {
+            int x = xPositions[i];
+            if (x < 0 || x > width) {
+                continue;
+            }
+            int stalkW = widths[i];
+            g2.setColor(BAMBOO_STALK);
+            g2.fillRect(x, 14, stalkW, floorY - 30);
+
+            g2.setColor(BAMBOO_JOINT);
+            int nodeSpacing = 52 + (i % 3) * 14;
+            for (int y = 14 + nodeSpacing; y < floorY - 22; y += nodeSpacing) {
+                g2.fillRect(x - 1, y, stalkW + 2, 3);
+            }
+        }
     }
 
     private JButton createStyledButton(String text) {
@@ -247,33 +286,39 @@ public final class HistoryPanel extends JPanel {
                 if (getModel().isPressed()) {
                     base = base.darker();
                 } else if (getModel().isRollover()) {
-                    base = new Color(0xC9, 0x33, 0x30);
+                    base = base.brighter();
                 }
 
+                int w = getWidth();
+                int h = getHeight();
                 g2.setColor(base);
-                g2.fillRoundRect(0, 0, getWidth(), getHeight(), 14, 14);
+                g2.fill(new RoundRectangle2D.Double(2, 2, w - 4, h - 4, 12, 12));
 
-                g2.setColor(WOOD_DARK);
-                g2.setStroke(new BasicStroke(2.5f));
-                g2.drawRoundRect(1, 1, getWidth() - 3, getHeight() - 3, 14, 14);
+                g2.setColor(INK_COLOR);
+                g2.setStroke(new BasicStroke(2.2f));
+                g2.draw(new RoundRectangle2D.Double(2, 2, w - 4, h - 4, 12, 12));
 
                 g2.setColor(Color.WHITE);
-                g2.setFont(getFont());
-                int tw = g2.getFontMetrics().stringWidth(getText());
-                int tx = (getWidth() - tw) / 2;
-                int ty = (getHeight() + g2.getFontMetrics().getAscent() - g2.getFontMetrics().getDescent()) / 2;
+                g2.setFont(ThemeManager.headingFont(18));
+                FontMetrics fm = g2.getFontMetrics();
+                int tw = fm.stringWidth(getText());
+                int tx = (w - tw) / 2;
+                int ty = (h + fm.getAscent() - fm.getDescent()) / 2;
                 g2.drawString(getText(), tx, ty);
                 g2.dispose();
             }
         };
-        button.setFont(new Font("SansSerif", Font.BOLD, 20));
-        button.setPreferredSize(new Dimension(190, 52));
+        button.setFont(ThemeManager.headingFont(18));
+        button.setPreferredSize(new Dimension(180, 48));
         button.setFocusPainted(false);
         button.setBorderPainted(false);
         button.setContentAreaFilled(false);
+        button.setOpaque(false);
+        button.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
         return button;
     }
 
+    /** Hanging parchment scroll header with vertical wooden end-rollers matching BattlePanel. */
     private static final class HangingScrollBanner extends JComponent {
         private final String title;
 
@@ -285,46 +330,34 @@ public final class HistoryPanel extends JPanel {
         protected void paintComponent(Graphics g) {
             Graphics2D g2 = (Graphics2D) g.create();
             g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
-            g2.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
 
             int w = getWidth();
             int h = getHeight();
+            int rodW = 18;
+            int bodyX = rodW / 2 + 12;
+            int bodyW = w - (rodW + 24);
+            int bodyY = 8;
+            int bodyH = h - 16;
 
-            int rodY = 8;
-            int rodH = 12;
-            g2.setColor(WOOD_PRIMARY);
-            g2.fillRoundRect(10, rodY, w - 20, rodH, 8, 8);
-            g2.setColor(WOOD_DARK);
-            g2.setStroke(new BasicStroke(2.5f));
-            g2.drawRoundRect(10, rodY, w - 20, rodH, 8, 8);
+            g2.setColor(new Color(30, 20, 12, 55));
+            g2.fillRect(bodyX + 3, bodyY + 4, bodyW, bodyH);
 
-            g2.fillRoundRect(4, rodY - 3, 14, rodH + 6, 4, 4);
-            g2.fillRoundRect(w - 18, rodY - 3, 14, rodH + 6, 4, 4);
-
-            int bodyX = 44;
-            int bodyW = w - 88;
-            int bodyY = rodY + rodH;
-            int bodyH = h - bodyY - 6;
-
-            g2.setColor(PARCHMENT_BG);
+            g2.setPaint(new GradientPaint(0, bodyY, SCROLL_LIGHT, 0, bodyY + bodyH, SCROLL_DARK));
             g2.fillRect(bodyX, bodyY, bodyW, bodyH);
-            g2.setColor(WOOD_DARK);
+            g2.setColor(INK_COLOR);
+            g2.setStroke(new BasicStroke(2.2f));
             g2.drawRect(bodyX, bodyY, bodyW, bodyH);
 
-            int rollW = 22;
-            g2.setColor(PARCHMENT_SHADOW);
-            g2.fillRoundRect(bodyX - rollW + 2, bodyY - 3, rollW, bodyH + 6, 12, 12);
-            g2.fillRoundRect(bodyX + bodyW - 2, bodyY - 3, rollW, bodyH + 6, 12, 12);
-            g2.setColor(WOOD_DARK);
-            g2.drawRoundRect(bodyX - rollW + 2, bodyY - 3, rollW, bodyH + 6, 12, 12);
-            g2.drawRoundRect(bodyX + bodyW - 2, bodyY - 3, rollW, bodyH + 6, 12, 12);
+            drawRoller(g2, 8, 2, rodW, h - 4);
+            drawRoller(g2, w - rodW - 8, 2, rodW, h - 4);
 
-            g2.setFont(new Font("SansSerif", Font.BOLD, 36));
-            int tw = g2.getFontMetrics().stringWidth(title);
+            g2.setFont(ThemeManager.headingFont(34));
+            FontMetrics fm = g2.getFontMetrics();
+            int tw = fm.stringWidth(title);
             int tx = (w - tw) / 2;
-            int ty = bodyY + (bodyH + g2.getFontMetrics().getAscent() - g2.getFontMetrics().getDescent()) / 2;
+            int ty = bodyY + (bodyH + fm.getAscent() - fm.getDescent()) / 2;
 
-            g2.setColor(WOOD_DARK);
+            g2.setColor(INK_COLOR);
             g2.drawString(title, tx - 2, ty);
             g2.drawString(title, tx + 2, ty);
             g2.drawString(title, tx, ty - 2);
@@ -334,6 +367,14 @@ public final class HistoryPanel extends JPanel {
             g2.drawString(title, tx, ty);
 
             g2.dispose();
+        }
+
+        private void drawRoller(Graphics2D g2, int x, int y, int width, int height) {
+            g2.setPaint(new GradientPaint(x, y, WOOD_LIGHT, x + width, y, WOOD_DARK));
+            g2.fill(new RoundRectangle2D.Double(x, y, width, height, 8, 8));
+            g2.setColor(INK_COLOR);
+            g2.setStroke(new BasicStroke(2.0f));
+            g2.draw(new RoundRectangle2D.Double(x, y, width, height, 8, 8));
         }
     }
 
@@ -351,20 +392,24 @@ public final class HistoryPanel extends JPanel {
             int w = getWidth();
             int h = getHeight();
 
-            g2.setColor(WOOD_PRIMARY);
-            g2.fillRect(8, 12, w - 16, h - 22);
-            g2.setColor(WOOD_DARK);
-            g2.setStroke(new BasicStroke(2.5f));
-            g2.drawRect(8, 12, w - 16, h - 22);
+            g2.setPaint(new GradientPaint(0, 10, WOOD_LIGHT, 0, h - 10, WOOD_DARK));
+            g2.fill(new RoundRectangle2D.Double(8, 10, w - 16, h - 20, 8, 8));
+            g2.setColor(INK_COLOR);
+            g2.setStroke(new BasicStroke(2.2f));
+            g2.draw(new RoundRectangle2D.Double(8, 10, w - 16, h - 20, 8, 8));
 
-            g2.setColor(WOOD_PRIMARY);
-            g2.fillRoundRect(2, 6, w - 4, 12, 4, 4);
-            g2.fillRoundRect(2, h - 16, w - 4, 12, 4, 4);
-            g2.setColor(WOOD_DARK);
-            g2.drawRoundRect(2, 6, w - 4, 12, 4, 4);
-            g2.drawRoundRect(2, h - 16, w - 4, 12, 4, 4);
+            drawTimberRod(g2, 2, 4, w - 4, 12);
+            drawTimberRod(g2, 2, h - 16, w - 4, 12);
 
             g2.dispose();
+        }
+
+        private void drawTimberRod(Graphics2D g2, int x, int y, int width, int height) {
+            g2.setPaint(new GradientPaint(x, y, WOOD_LIGHT, x, y + height, WOOD_DARK));
+            g2.fill(new RoundRectangle2D.Double(x, y, width, height, 6, 6));
+            g2.setColor(INK_COLOR);
+            g2.setStroke(new BasicStroke(2.0f));
+            g2.draw(new RoundRectangle2D.Double(x, y, width, height, 6, 6));
         }
     }
 }

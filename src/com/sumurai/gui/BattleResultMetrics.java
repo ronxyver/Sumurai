@@ -25,25 +25,28 @@ import java.awt.geom.RoundRectangle2D;
 import java.util.Locale;
 import java.util.Objects;
 
-/** Dojo battle result metrics panel presenting post-battle performance stats. */
+/** Dojo battle result metrics panel & data carrier aligned to the Sumurai dojo theme. */
 public final class BattleResultMetrics extends JPanel {
 
-    // ===== DOJO & WOOD FRAME PALETTE =====
-    private static final Color WOOD_DARK = new Color(68, 42, 27);
-    private static final Color WOOD_MID = new Color(112, 72, 46);
-    private static final Color WOOD_LIGHT = new Color(152, 104, 68);
-    private static final Color SCROLL_LIGHT = new Color(252, 246, 232);
-    private static final Color SCROLL_DARK = new Color(235, 217, 185);
-    private static final Color INK_COLOR = new Color(36, 30, 27);
-    private static final Color TATAMI_BASE = new Color(166, 134, 94);
-    private static final Color TATAMI_DARK = new Color(132, 96, 62);
-    private static final Color TATAMI_LINE = new Color(96, 66, 40);
-    private static final Color SHOJI_PAPER = new Color(246, 237, 218);
-    private static final Color FLAME_ORANGE = new Color(235, 116, 42);
-    private static final Color CRIMSON_BASE = new Color(168, 30, 40);
-    private static final Color CRIMSON_HOVER = new Color(196, 44, 54);
-    private static final Color GOLD_STAR = new Color(226, 182, 68);
-    private static final Color PARCHMENT_BTN_HOVER = new Color(255, 250, 238);
+    // ===== UNIFIED DOJO & WOOD FRAME PALETTE =====
+    private static final Color DOJO_WALL_TOP = new Color(243, 236, 224);
+    private static final Color DOJO_WALL_BOTTOM = new Color(230, 222, 200);
+    private static final Color SUN_DISC = new Color(198, 66, 66, 185);
+    private static final Color BAMBOO_STALK = new Color(148, 170, 128, 165);
+    private static final Color BAMBOO_JOINT = new Color(114, 138, 96, 195);
+    private static final Color WOOD_DARK = new Color(62, 37, 22);
+    private static final Color WOOD_MID = new Color(102, 64, 40);
+    private static final Color WOOD_LIGHT = new Color(142, 95, 60);
+    private static final Color SCROLL_LIGHT = new Color(250, 243, 228);
+    private static final Color SCROLL_DARK = new Color(233, 217, 188);
+    private static final Color INK_COLOR = new Color(34, 24, 24);
+    private static final Color TATAMI_TOP = new Color(204, 178, 130);
+    private static final Color TATAMI_BOTTOM = new Color(180, 152, 104);
+    private static final Color TATAMI_SEAM = new Color(46, 36, 26);
+    private static final Color FLAME_ORANGE = new Color(224, 90, 54);
+    private static final Color CRIMSON_BASE = new Color(168, 34, 42);
+    private static final Color GOLD_FILL = new Color(218, 178, 74);
+    private static final Color GOLD_STAR = new Color(242, 201, 76);
 
     public enum MetricIcon {
         ACCURACY, TIME, STREAK
@@ -183,18 +186,15 @@ public final class BattleResultMetrics extends JPanel {
 
         setLayout(new GridBagLayout());
         setOpaque(true);
-        setBackground(ThemeManager.backgroundColor());
 
         GridBagConstraints c = new GridBagConstraints();
         c.gridx = 0;
         c.fill = GridBagConstraints.NONE;
 
-        // 1. Scroll Header with Outcome, Stars & Time Remaining
         c.gridy = 0;
         c.insets = new Insets(6, 24, 12, 24);
         add(createMetricScrollHeader(victory, earnedStars, timeLeftText), c);
 
-        // 2. Primary Battle Result Metric Plaques
         JPanel metricsRow = new JPanel(new GridLayout(1, 3, 20, 0));
         metricsRow.setOpaque(false);
         metricsRow.add(createMetricPlaque(MetricIcon.ACCURACY, "Accuracy", accuracyText));
@@ -205,7 +205,6 @@ public final class BattleResultMetrics extends JPanel {
         c.insets = new Insets(0, 24, 12, 24);
         add(metricsRow, c);
 
-        // 3. Secondary Battle Metrics Strip
         c.gridy = 2;
         c.insets = new Insets(0, 24, 14, 24);
         add(createSecondaryMetricsStrip(
@@ -214,7 +213,6 @@ public final class BattleResultMetrics extends JPanel {
                 xpEarnedText
         ), c);
 
-        // 4. Bottom Action Buttons
         JPanel actionsRow = new JPanel(new GridLayout(1, 3, 18, 0));
         actionsRow.setOpaque(false);
 
@@ -330,79 +328,65 @@ public final class BattleResultMetrics extends JPanel {
 
         int w = getWidth();
         int h = getHeight();
-        int floorY = (int) (h * 0.78);
+        int beamH = 14;
+        int floorY = (int) Math.round(h * 0.78);
+        int deckH = 16;
 
-        g2.setPaint(new GradientPaint(0, 0, SCROLL_LIGHT, 0, floorY, SCROLL_DARK));
+        g2.setPaint(new GradientPaint(0, beamH, DOJO_WALL_TOP, 0, floorY, DOJO_WALL_BOTTOM));
         g2.fillRect(0, 0, w, floorY);
 
-        g2.setPaint(new GradientPaint(0, floorY, TATAMI_BASE, 0, h, TATAMI_DARK));
+        int sunR = Math.max(52, Math.min(76, w / 13));
+        g2.setColor(SUN_DISC);
+        g2.fillOval((int) (w * 0.22) - sunR, (int) (floorY * 0.44) - sunR, sunR * 2, sunR * 2);
+
+        drawBambooBackdrop(g2, w, floorY);
+
+        g2.setPaint(new GradientPaint(0, 0, WOOD_LIGHT, 0, beamH, WOOD_DARK));
+        g2.fillRect(0, 0, w, beamH);
+        g2.setColor(INK_COLOR);
+        g2.setStroke(new BasicStroke(2.2f));
+        g2.drawLine(0, beamH, w, beamH);
+
+        g2.setPaint(new GradientPaint(0, floorY - deckH, WOOD_MID, 0, floorY, WOOD_DARK));
+        g2.fillRect(0, floorY - deckH, w, deckH);
+        g2.setColor(WOOD_LIGHT);
+        g2.fillRect(0, floorY - deckH + 2, w, 3);
+        g2.setColor(INK_COLOR);
+        g2.drawLine(0, floorY - deckH, w, floorY - deckH);
+
+        g2.setPaint(new GradientPaint(0, floorY, TATAMI_TOP, 0, h, TATAMI_BOTTOM));
         g2.fillRect(0, floorY, w, h - floorY);
 
-        g2.setColor(TATAMI_LINE);
-        g2.setStroke(new BasicStroke(2f));
+        g2.setColor(TATAMI_SEAM);
+        g2.setStroke(new BasicStroke(3.0f));
         g2.drawLine(0, floorY, w, floorY);
-        g2.drawLine(0, floorY + 6, w, floorY + 6);
-        g2.drawLine(0, floorY + (int) ((h - floorY) * 0.48), w, floorY + (int) ((h - floorY) * 0.48));
-        g2.drawLine((int) (w * 0.28), floorY, (int) (w * 0.16), h);
-        g2.drawLine((int) (w * 0.72), floorY, (int) (w * 0.84), h);
-
-        drawShojiScreen(g2, 0, 0, (int) (w * 0.14), floorY, true);
-        drawShojiScreen(g2, (int) (w * 0.86), 0, (int) (w * 0.14), floorY, false);
-
-        g2.setPaint(new GradientPaint(0, 0, WOOD_LIGHT, 0, 24, WOOD_DARK));
-        g2.fillRect(0, 0, w, 24);
-        g2.setColor(WOOD_DARK);
-        g2.setStroke(new BasicStroke(2.2f));
-        g2.drawLine(0, 24, w, 24);
-        g2.fillRect((int) (w * 0.14), 0, 14, floorY);
-        g2.fillRect((int) (w * 0.86) - 14, 0, 14, floorY);
-
-        g2.setColor(new Color(255, 252, 246, 130));
-        g2.setStroke(new BasicStroke(2f));
-        g2.drawArc((int) (w * 0.08), (int) (h * 0.34), (int) (w * 0.24), 48, 180, 160);
-        g2.drawArc((int) (w * 0.68), (int) (h * 0.30), (int) (w * 0.24), 48, 0, 160);
-
-        int[][] petals = {
-                {(int) (w * 0.18), (int) (h * 0.28)},
-                {(int) (w * 0.23), (int) (h * 0.44)},
-                {(int) (w * 0.77), (int) (h * 0.36)},
-                {(int) (w * 0.82), (int) (h * 0.52)},
-                {(int) (w * 0.35), (int) (h * 0.85)},
-                {(int) (w * 0.64), (int) (h * 0.87)}
-        };
-        for (int[] p : petals) {
-            g2.setColor(new Color(235, 162, 172, 210));
-            g2.fillOval(p[0], p[1], 8, 5);
-        }
+        g2.drawLine((int) Math.round(w * 0.28), floorY, (int) Math.round(w * 0.17), h);
+        g2.drawLine((int) Math.round(w * 0.72), floorY, (int) Math.round(w * 0.83), h);
 
         g2.dispose();
     }
 
-    private void drawShojiScreen(Graphics2D g2, int x, int y, int w, int h, boolean leftSide) {
-        g2.setColor(SHOJI_PAPER);
-        g2.fillRect(x, y, w, h);
+    private void drawBambooBackdrop(Graphics2D g2, int width, int floorY) {
+        int[] xPositions = {
+                18, 44, 72, 102, 138, 174,
+                width - 182, width - 146, width - 110, width - 80, width - 52, width - 26
+        };
+        int[] widths = {8, 11, 7, 10, 8, 11, 11, 8, 10, 7, 11, 8};
 
-        g2.setColor(WOOD_MID);
-        g2.setStroke(new BasicStroke(2f));
-        int cols = 3;
-        int rows = 6;
-        int colW = Math.max(12, w / cols);
-        int rowH = Math.max(18, (h - 36) / rows);
+        for (int i = 0; i < xPositions.length; i++) {
+            int x = xPositions[i];
+            if (x < 0 || x > width) {
+                continue;
+            }
+            int stalkW = widths[i];
+            g2.setColor(BAMBOO_STALK);
+            g2.fillRect(x, 14, stalkW, floorY - 30);
 
-        for (int r = 0; r <= rows; r++) {
-            int ry = 28 + r * rowH;
-            g2.drawLine(x, ry, x + w, ry);
-        }
-        for (int c = 0; c <= cols; c++) {
-            int cx = x + c * colW;
-            g2.drawLine(cx, 24, cx, h);
-        }
-
-        g2.setColor(WOOD_DARK);
-        if (leftSide) {
-            g2.fillRect(x + w - 8, 0, 8, h);
-        } else {
-            g2.fillRect(x, 0, 8, h);
+            g2.setColor(BAMBOO_JOINT);
+            int nodeSpacing = 52 + (i % 3) * 14;
+            for (int y = 14 + nodeSpacing; y < floorY - 22; y += nodeSpacing) {
+                g2.fillRect(x - 1, y, stalkW + 2, 3);
+            }
         }
     }
 
@@ -416,58 +400,61 @@ public final class BattleResultMetrics extends JPanel {
 
                 int w = getWidth();
                 int h = getHeight();
-                int rodH = 14;
-                int bodyX = 34;
-                int bodyW = w - 68;
-                int bodyY = rodH - 2;
-                int bodyH = h - rodH * 2 + 4;
+                int rodW = 16;
+                int bodyX = rodW / 2 + 12;
+                int bodyW = w - (rodW + 24);
+                int bodyY = 8;
+                int bodyH = h - 16;
 
                 g2.setPaint(new GradientPaint(0, bodyY, SCROLL_LIGHT, 0, bodyY + bodyH, SCROLL_DARK));
                 g2.fillRect(bodyX, bodyY, bodyW, bodyH);
-                g2.setColor(WOOD_DARK);
-                g2.setStroke(new BasicStroke(2.4f));
+                g2.setColor(INK_COLOR);
+                g2.setStroke(new BasicStroke(2.2f));
                 g2.drawRect(bodyX, bodyY, bodyW, bodyH);
 
-                drawHorizontalRoller(g2, 8, 2, w - 16, rodH);
-                drawHorizontalRoller(g2, 8, h - rodH - 2, w - 16, rodH);
+                drawVerticalRoller(g2, 8, 2, rodW, h - 4);
+                drawVerticalRoller(g2, w - rodW - 8, 2, rodW, h - 4);
 
                 String heading = victory ? "Battle Victory" : "Battle Defeat";
-                g2.setFont(ThemeManager.headingFont(40));
+                g2.setFont(ThemeManager.headingFont(38));
                 FontMetrics fm = g2.getFontMetrics();
                 int hx = (w - fm.stringWidth(heading)) / 2;
-                int hy = bodyY + 46;
+                int hy = bodyY + 44;
 
-                g2.setColor(WOOD_DARK);
-                g2.drawString(heading, hx + 2, hy + 2);
+                g2.setColor(INK_COLOR);
+                g2.drawString(heading, hx - 2, hy);
+                g2.drawString(heading, hx + 2, hy);
+                g2.drawString(heading, hx, hy - 2);
+                g2.drawString(heading, hx, hy + 2);
                 g2.setColor(victory ? GOLD_STAR : CRIMSON_BASE);
                 g2.drawString(heading, hx, hy);
 
                 int clampedStars = Math.max(0, Math.min(3, earnedStars));
                 int spacing = 44;
                 int startX = w / 2 - spacing;
-                int starY = hy + 25;
+                int starY = hy + 26;
                 for (int i = 0; i < 3; i++) {
                     Polygon star = createStarPolygon(startX + i * spacing, starY, 16, 7);
                     g2.setColor(i < clampedStars ? GOLD_STAR : SCROLL_DARK);
                     g2.fill(star);
-                    g2.setColor(WOOD_DARK);
+                    g2.setColor(INK_COLOR);
                     g2.setStroke(new BasicStroke(2f));
                     g2.draw(star);
                 }
 
-                g2.setFont(ThemeManager.boldBodyFont(14));
+                g2.setFont(ThemeManager.boldBodyFont(15));
                 g2.setColor(INK_COLOR);
                 FontMetrics tFm = g2.getFontMetrics();
-                g2.drawString(timeLeftText, (w - tFm.stringWidth(timeLeftText)) / 2, starY + 31);
+                g2.drawString(timeLeftText, (w - tFm.stringWidth(timeLeftText)) / 2, starY + 32);
 
                 g2.dispose();
             }
 
-            private void drawHorizontalRoller(Graphics2D g2, int x, int y, int width, int height) {
-                g2.setPaint(new GradientPaint(0, y, WOOD_LIGHT, 0, y + height, WOOD_DARK));
+            private void drawVerticalRoller(Graphics2D g2, int x, int y, int width, int height) {
+                g2.setPaint(new GradientPaint(x, y, WOOD_LIGHT, x + width, y, WOOD_DARK));
                 g2.fill(new RoundRectangle2D.Double(x, y, width, height, 8, 8));
-                g2.setColor(WOOD_DARK);
-                g2.setStroke(new BasicStroke(2.2f));
+                g2.setColor(INK_COLOR);
+                g2.setStroke(new BasicStroke(2.0f));
                 g2.draw(new RoundRectangle2D.Double(x, y, width, height, 8, 8));
             }
         };
@@ -489,8 +476,8 @@ public final class BattleResultMetrics extends JPanel {
 
                 g2.setPaint(new GradientPaint(0, 0, WOOD_LIGHT, 0, h, WOOD_DARK));
                 g2.fill(new RoundRectangle2D.Double(2, 2, w - 4, h - 4, 8, 8));
-                g2.setColor(WOOD_DARK);
-                g2.setStroke(new BasicStroke(2.4f));
+                g2.setColor(INK_COLOR);
+                g2.setStroke(new BasicStroke(2.2f));
                 g2.draw(new RoundRectangle2D.Double(2, 2, w - 4, h - 4, 8, 8));
 
                 int ix = 12;
@@ -499,7 +486,7 @@ public final class BattleResultMetrics extends JPanel {
                 int ih = h - 24;
                 g2.setPaint(new GradientPaint(0, iy, SCROLL_LIGHT, 0, iy + ih, SCROLL_DARK));
                 g2.fill(new RoundRectangle2D.Double(ix, iy, iw, ih, 8, 8));
-                g2.setColor(WOOD_DARK);
+                g2.setColor(INK_COLOR);
                 g2.setStroke(new BasicStroke(1.8f));
                 g2.draw(new RoundRectangle2D.Double(ix, iy, iw, ih, 8, 8));
 
@@ -526,15 +513,15 @@ public final class BattleResultMetrics extends JPanel {
                         g2.fillOval(cx - 10, cy - 10, 20, 20);
                         g2.setColor(CRIMSON_BASE);
                         g2.fillOval(cx - 5, cy - 5, 10, 10);
-                        g2.setColor(WOOD_DARK);
+                        g2.setColor(INK_COLOR);
                         g2.setStroke(new BasicStroke(1.8f));
                         g2.drawOval(cx - 15, cy - 15, 30, 30);
                         break;
                     case TIME:
                         g2.setColor(SCROLL_LIGHT);
                         g2.fillOval(cx - 14, cy - 14, 28, 28);
-                        g2.setColor(WOOD_DARK);
-                        g2.setStroke(new BasicStroke(2.2f));
+                        g2.setColor(INK_COLOR);
+                        g2.setStroke(new BasicStroke(2.0f));
                         g2.drawOval(cx - 14, cy - 14, 28, 28);
                         g2.drawLine(cx, cy, cx, cy - 8);
                         g2.drawLine(cx, cy, cx + 6, cy);
@@ -547,7 +534,7 @@ public final class BattleResultMetrics extends JPanel {
                         );
                         g2.setColor(FLAME_ORANGE);
                         g2.fill(flame);
-                        g2.setColor(WOOD_DARK);
+                        g2.setColor(INK_COLOR);
                         g2.setStroke(new BasicStroke(1.8f));
                         g2.draw(flame);
                         break;
@@ -562,7 +549,7 @@ public final class BattleResultMetrics extends JPanel {
         titleLbl.setForeground(INK_COLOR);
 
         JLabel valLbl = new JLabel(value, SwingConstants.CENTER);
-        valLbl.setFont(ThemeManager.boldBodyFont(25));
+        valLbl.setFont(ThemeManager.headingFont(26));
         valLbl.setForeground(INK_COLOR);
 
         GridBagConstraints c = new GridBagConstraints();
@@ -595,7 +582,7 @@ public final class BattleResultMetrics extends JPanel {
                 int h = getHeight();
                 g2.setPaint(new GradientPaint(0, 0, SCROLL_LIGHT, 0, h, SCROLL_DARK));
                 g2.fill(new RoundRectangle2D.Double(2, 2, w - 4, h - 4, 8, 8));
-                g2.setColor(WOOD_DARK);
+                g2.setColor(INK_COLOR);
                 g2.setStroke(new BasicStroke(2.2f));
                 g2.draw(new RoundRectangle2D.Double(2, 2, w - 4, h - 4, 8, 8));
                 g2.dispose();
@@ -643,24 +630,24 @@ public final class BattleResultMetrics extends JPanel {
                 Color fill;
                 Color fg;
                 if (!isEnabled()) {
-                    fill = SCROLL_DARK;
-                    fg = WOOD_MID;
+                    fill = new Color(198, 198, 198);
+                    fg = INK_COLOR;
                 } else if (primaryCrimson) {
-                    fill = hover ? CRIMSON_HOVER : CRIMSON_BASE;
+                    fill = hover ? CRIMSON_BASE.brighter() : CRIMSON_BASE;
                     fg = Color.WHITE;
                 } else {
-                    fill = hover ? PARCHMENT_BTN_HOVER : SCROLL_LIGHT;
+                    fill = hover ? GOLD_FILL.brighter() : GOLD_FILL;
                     fg = INK_COLOR;
                 }
 
                 g2.setColor(fill);
-                g2.fill(new RoundRectangle2D.Double(2, 2, w - 4, h - 4, 8, 8));
+                g2.fill(new RoundRectangle2D.Double(2, 2, w - 4, h - 4, 12, 12));
 
-                g2.setColor(WOOD_DARK);
+                g2.setColor(INK_COLOR);
                 g2.setStroke(new BasicStroke(2.2f));
-                g2.draw(new RoundRectangle2D.Double(2, 2, w - 4, h - 4, 8, 8));
+                g2.draw(new RoundRectangle2D.Double(2, 2, w - 4, h - 4, 12, 12));
 
-                g2.setFont(ThemeManager.boldBodyFont(17));
+                g2.setFont(ThemeManager.headingFont(17));
                 g2.setColor(fg);
                 FontMetrics fm = g2.getFontMetrics();
                 g2.drawString(getText(), (w - fm.stringWidth(getText())) / 2,

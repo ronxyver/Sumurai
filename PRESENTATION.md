@@ -137,6 +137,8 @@ these imported Java package families:
   random problem generation, Swing workers, and callbacks
 - `com.sumurai.*` — the project's own model, engine, storage, leaderboard, and
   GUI packages
+- `ThemeManager` — centralizes the parchment, crimson, gold, navy, and ink
+  Swing defaults so standard controls match the dojo-style custom panels
 
 **Development tools:** `javac` and `java` from JDK 25; PowerShell commands in
 the documented build instructions; VS Code is optional. No Maven or Gradle

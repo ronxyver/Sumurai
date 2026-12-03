@@ -1,3 +1,4 @@
+// OWNER: Franchesca Denise B. Manila
 package com.sumurai.gui;
 
 import javax.swing.BorderFactory;
@@ -14,11 +15,14 @@ import javax.swing.KeyStroke;
 import javax.swing.SwingConstants;
 import javax.swing.SwingUtilities;
 import javax.swing.Timer;
+import java.awt.BasicStroke;
 import java.awt.BorderLayout;
 import java.awt.Color;
 import java.awt.Component;
+import java.awt.Cursor;
 import java.awt.Dimension;
-import java.awt.Font;
+import java.awt.FontMetrics;
+import java.awt.GradientPaint;
 import java.awt.Graphics;
 import java.awt.Graphics2D;
 import java.awt.RenderingHints;
@@ -26,19 +30,22 @@ import java.awt.Window;
 import java.awt.event.FocusEvent;
 import java.awt.event.FocusListener;
 import java.awt.event.KeyEvent;
+import java.awt.geom.RoundRectangle2D;
 
+/** Modal math scroll prompt aligned to the Sumurai dojo scroll aesthetic. */
 public final class MathPromptDialog {
     public static final int DEFAULT_SECONDS = 10;
 
-    private static final Color PARCHMENT_BG = new Color(0xF6, 0xEA, 0xCF);
-    private static final Color WOOD_DARK = new Color(0x3E, 0x24, 0x14);
-    private static final Color WOOD_BORDER = new Color(0x5A, 0x3A, 0x22);
-    private static final Color INK_BLACK = new Color(0x11, 0x11, 0x11);
-    private static final Color BAR_TRACK = new Color(0xE8, 0xDF, 0xCC);
-    private static final Color BAR_FILL_GOLD = new Color(0xF2, 0xC9, 0x4C);
-    private static final Color BAR_URGENT_RED = new Color(0xC0, 0x39, 0x2B);
-    private static final Color SUBMIT_BG = new Color(0x4A, 0x40, 0x3A);
-    private static final Color FIELD_BORDER = new Color(0x1E, 0x1E, 0x1E);
+    private static final Color SCROLL_LIGHT = new Color(250, 243, 228);
+    private static final Color SCROLL_DARK = new Color(233, 217, 188);
+    private static final Color WOOD_DARK = new Color(62, 37, 22);
+    private static final Color WOOD_LIGHT = new Color(142, 95, 60);
+    private static final Color INK_COLOR = new Color(34, 24, 24);
+    private static final Color PLACEHOLDER_GRAY = new Color(128, 120, 110);
+    private static final Color BAR_TRACK = new Color(244, 237, 222);
+    private static final Color BAR_FILL_GOLD = new Color(242, 201, 76);
+    private static final Color BAR_URGENT_RED = new Color(192, 57, 43);
+    private static final Color SUBMIT_BG = new Color(78, 66, 58);
     private static final int TICK_MS = 100;
 
     private MathPromptDialog() {
@@ -66,13 +73,20 @@ public final class MathPromptDialog {
         final long[] remainingMs = {totalMs};
 
         ScrollPanel root = new ScrollPanel();
-        root.setLayout(new BorderLayout(0, 16));
+        root.setLayout(new BorderLayout(0, 14));
         root.setPreferredSize(new Dimension(460, 260));
-        root.setBorder(BorderFactory.createEmptyBorder(22, 28, 22, 28));
+        root.setBorder(BorderFactory.createEmptyBorder(26, 32, 26, 32));
 
-        JLabel question = new JLabel(prompt.trim(), SwingConstants.CENTER);
-        question.setFont(new Font("SansSerif", Font.BOLD, 46));
-        question.setForeground(INK_BLACK);
+        String trimmedPrompt = prompt.trim();
+        JLabel question = new JLabel(trimmedPrompt, SwingConstants.CENTER);
+        question.setForeground(INK_COLOR);
+        for (int size = 44; size >= 24; size -= 2) {
+            question.setFont(ThemeManager.headingFont(size));
+            FontMetrics fm = question.getFontMetrics(question.getFont());
+            if (fm.stringWidth(trimmedPrompt) <= 380) {
+                break;
+            }
+        }
         root.add(question, BorderLayout.NORTH);
 
         JPanel centerContainer = new JPanel();
@@ -85,30 +99,31 @@ public final class MathPromptDialog {
         bar.setAlignmentX(Component.CENTER_ALIGNMENT);
 
         JTextField answerField = new JTextField(10);
-        answerField.setFont(new Font("SansSerif", Font.PLAIN, 18));
-        answerField.setForeground(INK_BLACK);
-        answerField.setBackground(Color.WHITE);
-        answerField.setCaretColor(INK_BLACK);
+        answerField.setFont(ThemeManager.bodyFont(17));
+        answerField.setForeground(INK_COLOR);
+        answerField.setBackground(new Color(253, 250, 244));
+        answerField.setCaretColor(INK_COLOR);
         answerField.setBorder(BorderFactory.createCompoundBorder(
-                BorderFactory.createLineBorder(FIELD_BORDER, 2, true),
+                BorderFactory.createLineBorder(WOOD_DARK, 2, true),
                 BorderFactory.createEmptyBorder(6, 12, 6, 12)));
 
         final String placeholder = "Type your answer";
         answerField.setText(placeholder);
-        answerField.setForeground(new Color(0x77, 0x77, 0x77));
+        answerField.setForeground(PLACEHOLDER_GRAY);
         answerField.addFocusListener(new FocusListener() {
             @Override
             public void focusGained(FocusEvent e) {
                 if (answerField.getText().equals(placeholder)) {
                     answerField.setText("");
-                    answerField.setForeground(INK_BLACK);
+                    answerField.setForeground(INK_COLOR);
                 }
             }
+
             @Override
             public void focusLost(FocusEvent e) {
                 if (answerField.getText().trim().isEmpty()) {
                     answerField.setText(placeholder);
-                    answerField.setForeground(new Color(0x77, 0x77, 0x77));
+                    answerField.setForeground(PLACEHOLDER_GRAY);
                 }
             }
         });
@@ -118,31 +133,35 @@ public final class MathPromptDialog {
             protected void paintComponent(Graphics g) {
                 Graphics2D g2 = (Graphics2D) g.create();
                 g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+                Color fill = SUBMIT_BG;
                 if (getModel().isPressed()) {
-                    g2.setColor(SUBMIT_BG.darker());
+                    fill = fill.darker();
                 } else if (getModel().isRollover()) {
-                    g2.setColor(new Color(0x5D, 0x52, 0x4B));
-                } else {
-                    g2.setColor(SUBMIT_BG);
+                    fill = fill.brighter();
                 }
-                g2.fillRoundRect(0, 0, getWidth(), getHeight(), 8, 8);
-                g2.setColor(FIELD_BORDER);
-                g2.drawRoundRect(0, 0, getWidth() - 1, getHeight() - 1, 8, 8);
+                g2.setColor(fill);
+                g2.fill(new RoundRectangle2D.Double(1, 1, getWidth() - 2, getHeight() - 2, 8, 8));
+                g2.setColor(INK_COLOR);
+                g2.setStroke(new BasicStroke(2.0f));
+                g2.draw(new RoundRectangle2D.Double(1, 1, getWidth() - 2, getHeight() - 2, 8, 8));
 
                 g2.setColor(Color.WHITE);
-                g2.setFont(getFont());
-                int tw = g2.getFontMetrics().stringWidth(getText());
+                g2.setFont(ThemeManager.headingFont(16));
+                FontMetrics fm = g2.getFontMetrics();
+                int tw = fm.stringWidth(getText());
                 int tx = (getWidth() - tw) / 2;
-                int ty = (getHeight() + g2.getFontMetrics().getAscent() - g2.getFontMetrics().getDescent()) / 2;
+                int ty = (getHeight() + fm.getAscent() - fm.getDescent()) / 2;
                 g2.drawString(getText(), tx, ty);
                 g2.dispose();
             }
         };
-        submit.setFont(new Font("SansSerif", Font.BOLD, 18));
+        submit.setFont(ThemeManager.headingFont(16));
         submit.setFocusPainted(false);
         submit.setBorderPainted(false);
         submit.setContentAreaFilled(false);
-        submit.setPreferredSize(new Dimension(100, 38));
+        submit.setOpaque(false);
+        submit.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
+        submit.setPreferredSize(new Dimension(104, 38));
 
         JPanel inputRow = new JPanel(new BorderLayout(10, 0));
         inputRow.setOpaque(false);
@@ -213,31 +232,26 @@ public final class MathPromptDialog {
 
             int w = getWidth();
             int h = getHeight();
+            int rodH = 12;
 
-            g2.setColor(PARCHMENT_BG);
-            g2.fillRect(0, 0, w, h);
+            g2.setPaint(new GradientPaint(0, rodH, SCROLL_LIGHT, 0, h - rodH, SCROLL_DARK));
+            g2.fillRect(10, rodH - 2, w - 20, h - rodH * 2 + 4);
+            g2.setColor(INK_COLOR);
+            g2.setStroke(new BasicStroke(2.2f));
+            g2.drawRect(10, rodH - 2, w - 20, h - rodH * 2 + 4);
 
-            int bw = 6;
-            g2.setColor(WOOD_BORDER);
-            g2.fillRect(0, 0, w, bw);
-            g2.fillRect(0, h - bw, w, bw);
-            g2.fillRect(0, 0, bw, h);
-            g2.fillRect(w - bw, 0, bw, h);
-
-            g2.setColor(new Color(0xD2, 0xB4, 0x8C));
-            g2.drawRect(bw + 4, bw + 4, w - 2 * bw - 9, h - 2 * bw - 9);
-
-            g2.setColor(WOOD_DARK);
-            g2.fillRect(0, 0, 16, 10);
-            g2.fillRect(0, 0, 10, 16);
-            g2.fillRect(w - 16, 0, 16, 10);
-            g2.fillRect(w - 10, 0, 10, 16);
-            g2.fillRect(0, h - 10, 16, 10);
-            g2.fillRect(0, h - 16, 10, 16);
-            g2.fillRect(w - 16, h - 10, 16, 10);
-            g2.fillRect(w - 10, h - 16, 10, 16);
+            drawRoller(g2, 2, 2, w - 4, rodH);
+            drawRoller(g2, 2, h - rodH - 2, w - 4, rodH);
 
             g2.dispose();
+        }
+
+        private void drawRoller(Graphics2D g2, int x, int y, int width, int height) {
+            g2.setPaint(new GradientPaint(x, y, WOOD_LIGHT, x, y + height, WOOD_DARK));
+            g2.fill(new RoundRectangle2D.Double(x, y, width, height, 6, 6));
+            g2.setColor(INK_COLOR);
+            g2.setStroke(new BasicStroke(2.0f));
+            g2.draw(new RoundRectangle2D.Double(x, y, width, height, 6, 6));
         }
     }
 
@@ -255,27 +269,29 @@ public final class MathPromptDialog {
         protected void paintComponent(Graphics g) {
             Graphics2D g2 = (Graphics2D) g.create();
             g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
-            g2.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
 
             int w = getWidth();
             int h = getHeight();
 
             g2.setColor(BAR_TRACK);
-            g2.fillRoundRect(0, 0, w, h, 12, 12);
+            g2.fill(new RoundRectangle2D.Double(1, 1, w - 2, h - 2, 12, 12));
 
-            int fillWidth = (int) Math.round(w * fraction);
+            int fillWidth = (int) Math.round((w - 4) * fraction);
             if (fillWidth > 0) {
                 g2.setColor(secondsLeft <= 2 ? BAR_URGENT_RED : BAR_FILL_GOLD);
-                g2.fillRoundRect(0, 0, fillWidth, h, 12, 12);
+                g2.fill(new RoundRectangle2D.Double(2, 2, fillWidth, h - 4, 10, 10));
             }
 
-            g2.setColor(FIELD_BORDER);
-            g2.drawRoundRect(0, 0, w - 1, h - 1, 12, 12);
+            g2.setColor(INK_COLOR);
+            g2.setStroke(new BasicStroke(1.8f));
+            g2.draw(new RoundRectangle2D.Double(1, 1, w - 2, h - 2, 12, 12));
 
             String text = "Answer in " + secondsLeft + " s";
-            g2.setFont(new Font("SansSerif", Font.BOLD, 16));
-            int tw = g2.getFontMetrics().stringWidth(text);
-            int ty = (h + g2.getFontMetrics().getAscent() - g2.getFontMetrics().getDescent()) / 2;
+            g2.setColor(INK_COLOR);
+            g2.setFont(ThemeManager.boldBodyFont(15));
+            FontMetrics fm = g2.getFontMetrics();
+            int tw = fm.stringWidth(text);
+            int ty = (h + fm.getAscent() - fm.getDescent()) / 2;
             g2.drawString(text, (w - tw) / 2, ty);
             g2.dispose();
         }

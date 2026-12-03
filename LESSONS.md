@@ -1,9 +1,22 @@
 # Sumurai Developer Study Guide
 
-This guide describes the code currently in the repository. The latest GUI fix
-lets players drag the Journey path from both stage nodes and their labels.
-Earlier GUI changes added a dedicated battle-history screen and replaced
-battle-menu move pictures with text labels.
+This guide describes the code currently in the repository. The latest GUI
+change adds centralized Swing theme defaults so standard controls match the
+dojo-style custom panels. Earlier GUI fixes added battle history and Journey
+path dragging from both stage nodes and labels.
+
+## Latest GUI Update: Shared Theme Defaults
+
+`ThemeManager.applyApplicationTheme()` applies Sumurai's parchment, crimson,
+gold, navy, and ink palette to Swing UI defaults for panels, labels, buttons,
+text fields, tables, scroll panes, progress bars, tooltips, and dialogs.
+`Main.main()` applies the theme before `GameWindow` is created, and
+`GameWindow` also gives its card container and content pane the parchment
+background.
+
+This centralizes repeated visual decisions without moving combat or persistence
+rules into the GUI classes. Custom screens can still paint their detailed dojo
+backdrops, while ordinary Swing controls inherit the same visual palette.
 
 ## Latest GUI Fix: Dragging the Journey Path
 

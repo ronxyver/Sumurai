@@ -149,6 +149,8 @@ build is required.
   commands, or launch it with **F5** in VS Code.
 - No pre-loaded user or account is required. Select **PLAY AS GUEST** so the
   demo does not depend on existing local account data.
+- On the Journey path, the latest unlocked stage is brought into view; use the
+  mouse wheel or drag a stage node or its label to navigate.
 - For a registration demo instead, use a throwaway username and password.
   Runtime saves are created under `data/`; do not display or share those files.
 - The account and battle-history repositories create their files when

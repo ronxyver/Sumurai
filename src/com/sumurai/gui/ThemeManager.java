@@ -7,9 +7,20 @@ import java.awt.Font;
 import java.net.URL;
 
 public final class ThemeManager {
-    private static final Color BACKGROUND = new Color(25, 25, 45);
-    private static final Color ACCENT = new Color(86, 126, 234);
-    private static final Color TEXT = new Color(245, 245, 250);
+
+    // ===== CORE SUMURAI PALETTE =====
+    private static final Color BACKGROUND = new Color(246, 235, 213);
+    private static final Color ACCENT = new Color(145, 35, 35);
+    private static final Color TEXT = new Color(48, 36, 26);
+
+    // ===== EXTENDED DOJO PALETTE =====
+    private static final Color PARCHMENT_LIGHT = new Color(252, 246, 232);
+    private static final Color CARD_SURFACE = new Color(251, 245, 233);
+    private static final Color NAVY = new Color(27, 42, 65);
+    private static final Color GOLD = new Color(212, 168, 79);
+    private static final Color MUTED_TEXT = new Color(104, 86, 66);
+    private static final Color SECONDARY_BUTTON = new Color(224, 193, 134);
+    private static final Color SCROLL_BORDER = new Color(72, 46, 32);
 
     private ThemeManager() {
     }
@@ -26,8 +37,44 @@ public final class ThemeManager {
         return TEXT;
     }
 
+    public static Color parchmentLightColor() {
+        return PARCHMENT_LIGHT;
+    }
+
+    public static Color cardSurfaceColor() {
+        return CARD_SURFACE;
+    }
+
+    public static Color navyColor() {
+        return NAVY;
+    }
+
+    public static Color goldColor() {
+        return GOLD;
+    }
+
+    public static Color mutedTextColor() {
+        return MUTED_TEXT;
+    }
+
+    public static Color secondaryButtonColor() {
+        return SECONDARY_BUTTON;
+    }
+
+    public static Color scrollBorderColor() {
+        return SCROLL_BORDER;
+    }
+
     public static Font headingFont(float size) {
-        return new Font("SansSerif", Font.BOLD, Math.max(12, Math.round(size)));
+        return new Font("Serif", Font.BOLD, Math.max(12, Math.round(size)));
+    }
+
+    public static Font bodyFont(float size) {
+        return new Font("SansSerif", Font.PLAIN, Math.max(11, Math.round(size)));
+    }
+
+    public static Font boldBodyFont(float size) {
+        return new Font("SansSerif", Font.BOLD, Math.max(11, Math.round(size)));
     }
 
     public static ImageIcon loadIcon(String resourcePath) {

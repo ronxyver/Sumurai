@@ -1,8 +1,22 @@
 # Sumurai Developer Study Guide
 
-This guide describes the code currently in the repository. The latest GUI
-change adds a dedicated battle-history screen; earlier changes include the
-battle-menu update that replaced move pictures with text labels.
+This guide describes the code currently in the repository. The latest GUI fix
+lets players drag the Journey path from both stage nodes and their labels.
+Earlier GUI changes added a dedicated battle-history screen and replaced
+battle-menu move pictures with text labels.
+
+## Latest GUI Fix: Dragging the Journey Path
+
+`LevelPathPanel` attaches the same `DragScroller` mouse and mouse-motion
+listeners to each stage label as to each stage node. Swing sends mouse events
+to the component under the pointer; they do not automatically bubble from a
+label to its parent path. Registering the listeners on labels makes dragging
+from their text scroll the viewport just like dragging from a node. Wheel
+scrolling and level selection behavior are unchanged.
+
+The label is still only a label: selecting a stage remains the responsibility
+of its button. The panel delegates a selected stage through its
+`IntConsumer` callback, while `DragScroller` only updates the Swing viewport.
 
 ## Latest GUI Update: Dedicated Battle History
 
@@ -183,6 +197,13 @@ The engine parses the submitted text before incrementing the turn. Text that
 cannot be parsed as a whole number throws `InvalidAnswerException` and does not
 consume the turn. A parsed integer that differs from the correct answer is a
 valid attempt, so the turn is recorded and the opponent attacks.
+
+### 4. Why does the path add drag listeners to stage labels?
+
+Mouse events go to the component directly under the pointer; a parent panel
+does not automatically receive a label's drag events. Attaching the shared
+scroller to both labels and buttons lets users drag from either without
+changing which control selects a stage.
 
 ## Checks to Run Before Presenting
 

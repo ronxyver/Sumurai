@@ -10,16 +10,18 @@ import com.sumurai.model.Shield;
 import com.sumurai.model.SpecialAttack;
 
 import javax.imageio.ImageIO;
-import javax.swing.ImageIcon;
 import javax.swing.BorderFactory;
+import javax.swing.ImageIcon;
 import javax.swing.JLabel;
 import javax.swing.JLayeredPane;
 import javax.swing.JPanel;
 import javax.swing.SwingConstants;
 import javax.swing.SwingWorker;
 import javax.swing.Timer;
+import java.awt.BasicStroke;
 import java.awt.BorderLayout;
-import java.awt.Font;
+import java.awt.Color;
+import java.awt.GradientPaint;
 import java.awt.Graphics;
 import java.awt.Graphics2D;
 import java.awt.Image;
@@ -34,7 +36,7 @@ import java.util.Locale;
 import java.util.Objects;
 import java.util.concurrent.ExecutionException;
 
-/** Renders the battle scene and controls temporary character sprite animations. */
+/** Renders the full-bleed dojo battle scene and character sprite animations. */
 public final class BattleArenaPanel extends JPanel {
     private static final int ANIMATION_FRAME_DELAY = 180;
     private static final int SPECIAL_ATTACK_FRAME_DELAY = 45;
@@ -42,9 +44,109 @@ public final class BattleArenaPanel extends JPanel {
     private static final int SPECIAL_ATTACK_FRAME_WIDTH = 400;
     private static final int SPECIAL_ATTACK_FRAME_HEIGHT = 226;
 
+    private static final Color WOOD_DARK = new Color(62, 37, 22);
+    private static final Color WOOD_MID = new Color(102, 64, 40);
+    private static final Color WOOD_LIGHT = new Color(142, 95, 60);
+    private static final Color DOJO_WALL_TOP = new Color(243, 236, 224);
+    private static final Color DOJO_WALL_BOTTOM = new Color(230, 222, 200);
+    private static final Color SUN_DISC = new Color(198, 66, 66, 185);
+    private static final Color BAMBOO_STALK = new Color(148, 170, 128, 165);
+    private static final Color BAMBOO_JOINT = new Color(114, 138, 96, 195);
+    private static final Color GROUND_SHADOW = new Color(40, 24, 14, 85);
+
     private final JLabel playerSprite = new JLabel();
     private final JLabel opponentSprite = new JLabel();
-    private final JPanel fighters = new JPanel(new java.awt.GridLayout(1, 2));
+    private int centerObstructionX = -1;
+    private int centerObstructionWidth = 0;
+
+    private final JPanel fighters = new JPanel(null) {
+        @Override
+        public void doLayout() {
+            int w = getWidth();
+            int h = getHeight();
+            int deckH = 18;
+            int deckY = h - deckH;
+            int spriteHeight = Math.max(96, deckY - 60);
+
+            int leftLaneCenter = centerObstructionWidth > 0
+                    ? centerObstructionX / 2
+                    : Math.max(80, w / 6);
+            int rightLaneCenter = centerObstructionWidth > 0
+                    ? centerObstructionX + centerObstructionWidth
+                            + (w - centerObstructionX - centerObstructionWidth) / 2
+                    : w - Math.max(80, w / 6);
+
+            int laneWidth = Math.max(120, Math.min(220, w / 4));
+            playerSprite.setBounds(leftLaneCenter - laneWidth / 2, deckY - spriteHeight + 4,
+                    laneWidth, spriteHeight);
+            opponentSprite.setBounds(rightLaneCenter - laneWidth / 2, deckY - spriteHeight + 4,
+                    laneWidth, spriteHeight);
+        }
+
+        @Override
+        protected void paintComponent(Graphics graphics) {
+            super.paintComponent(graphics);
+            Graphics2D g2 = (Graphics2D) graphics.create();
+            g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+
+            int w = getWidth();
+            int h = getHeight();
+            int beamH = 14;
+            int deckH = 18;
+            int deckY = h - deckH;
+
+            // Warm cream dojo wall
+            g2.setPaint(new GradientPaint(0, beamH, DOJO_WALL_TOP, 0, deckY, DOJO_WALL_BOTTOM));
+            g2.fillRect(0, 0, w, deckY);
+
+            // Subtle red sun disc on the left behind the bamboo grove
+            int sunRadius = Math.max(46, Math.min(72, w / 14));
+            int sunX = centerObstructionWidth > 0
+                    ? Math.max(24, centerObstructionX - sunRadius)
+                    : (int) (w * 0.24);
+            int sunY = (int) (deckY * 0.44);
+            g2.setColor(SUN_DISC);
+            g2.fillOval(sunX - sunRadius, sunY - sunRadius, sunRadius * 2, sunRadius * 2);
+
+            // Bamboo grove framing the left and right edges
+            drawBambooBackdrop(g2, w, deckY);
+
+            // Top timber ceiling beam
+            g2.setPaint(new GradientPaint(0, 0, WOOD_LIGHT, 0, beamH, WOOD_DARK));
+            g2.fillRect(0, 0, w, beamH);
+            g2.setColor(WOOD_DARK);
+            g2.setStroke(new BasicStroke(2.2f));
+            g2.drawLine(0, beamH, w, beamH);
+
+            // Bottom wooden dojo stage ledge
+            g2.setPaint(new GradientPaint(0, deckY, WOOD_MID, 0, h, WOOD_DARK));
+            g2.fillRect(0, deckY, w, deckH);
+            g2.setColor(WOOD_LIGHT);
+            g2.fillRect(0, deckY + 2, w, 3);
+            g2.setColor(WOOD_DARK);
+            g2.drawLine(0, deckY, w, deckY);
+            g2.drawLine(0, deckY + 6, w, deckY + 6);
+
+            // Contact shadows directly beneath both fighters' feet
+            int leftLaneCenter = centerObstructionWidth > 0
+                    ? centerObstructionX / 2
+                    : Math.max(80, w / 6);
+            int rightLaneCenter = centerObstructionWidth > 0
+                    ? centerObstructionX + centerObstructionWidth
+                            + (w - centerObstructionX - centerObstructionWidth) / 2
+                    : w - Math.max(80, w / 6);
+
+            int shadowW = 92;
+            int shadowH = 12;
+            int shadowY = deckY - 6;
+            g2.setColor(GROUND_SHADOW);
+            g2.fillOval(leftLaneCenter - shadowW / 2, shadowY, shadowW, shadowH);
+            g2.fillOval(rightLaneCenter - shadowW / 2, shadowY, shadowW, shadowH);
+
+            g2.dispose();
+        }
+    };
+
     private final SpecialAttackOverlay specialAttackOverlay = new SpecialAttackOverlay();
     private final List<BufferedImage> specialAttackFrames = new ArrayList<>();
     private final JLayeredPane fighterLayers = new JLayeredPane() {
@@ -55,7 +157,6 @@ public final class BattleArenaPanel extends JPanel {
         }
     };
     private final Timer animationTimer;
-    private Image backgroundImage;
     private String opponentFolderName;
     private int animationStep;
 
@@ -67,29 +168,19 @@ public final class BattleArenaPanel extends JPanel {
         setOpaque(true);
         setLayout(new BorderLayout());
 
-        // === BACKGROUND START ===
-        URL backgroundResource = getClass().getResource("/images/Ink-WashRoninInFallingLeaves.gif");
-        if (backgroundResource != null) {
-            backgroundImage = new ImageIcon(backgroundResource).getImage();
-        } else {
-            backgroundImage = new ImageIcon(
-                    "assets/images/Ink-WashRoninInFallingLeaves.gif").getImage();
-        }
-        // === BACKGROUND END ===
-
-        JLabel stageLabel = new JLabel("STAGE 1  /  " + displayName, SwingConstants.CENTER);
-        stageLabel.setForeground(java.awt.Color.WHITE);
-        stageLabel.setFont(new Font(Font.SANS_SERIF, Font.BOLD, 18));
-        stageLabel.setBorder(BorderFactory.createEmptyBorder(10, 8, 10, 8));
-        add(stageLabel, BorderLayout.NORTH);
-
         playerSprite.setHorizontalAlignment(SwingConstants.CENTER);
+        playerSprite.setVerticalAlignment(SwingConstants.BOTTOM);
+        playerSprite.setBorder(BorderFactory.createEmptyBorder(0, 0, 6, 0));
+
         opponentSprite.setHorizontalAlignment(SwingConstants.CENTER);
+        opponentSprite.setVerticalAlignment(SwingConstants.BOTTOM);
+        opponentSprite.setBorder(BorderFactory.createEmptyBorder(0, 0, 6, 0));
+
         fighters.setOpaque(false);
         fighters.add(playerSprite);
         fighters.add(opponentSprite);
 
-        animationTimer = new Timer(180, event -> advanceAnimation());
+        animationTimer = new Timer(ANIMATION_FRAME_DELAY, event -> advanceAnimation());
         animationTimer.setRepeats(true);
         fighterLayers.setLayout(null);
         specialAttackOverlay.setOpaque(false);
@@ -99,6 +190,43 @@ public final class BattleArenaPanel extends JPanel {
         add(fighterLayers, BorderLayout.CENTER);
         setIdle();
         preloadSpecialAttackFrames();
+    }
+
+    /** Tells the arena where the central wooden shrine sits so fighters center in the side lanes. */
+    public void setCenterObstructionBounds(int x, int width) {
+        this.centerObstructionX = x;
+        this.centerObstructionWidth = width;
+        fighters.revalidate();
+        fighters.repaint();
+    }
+
+    private void drawBambooBackdrop(Graphics2D g2, int width, int floorY) {
+        int[] xPositions = {
+                18, 42, 68, 96, 132, 168, 206, 244,
+                width - 248, width - 210, width - 172, width - 134, width - 98, width - 70, width - 44, width - 20
+        };
+        int[] widths = {8, 11, 7, 10, 8, 12, 7, 9, 9, 7, 12, 8, 10, 7, 11, 8};
+
+        for (int i = 0; i < xPositions.length; i++) {
+            int x = xPositions[i];
+            if (x < 0 || x > width) {
+                continue;
+            }
+            if (centerObstructionWidth > 0
+                    && x > centerObstructionX + 12
+                    && x < centerObstructionX + centerObstructionWidth - 12) {
+                continue;
+            }
+            int stalkW = widths[i];
+            g2.setColor(BAMBOO_STALK);
+            g2.fillRect(x, 14, stalkW, floorY - 14);
+
+            g2.setColor(BAMBOO_JOINT);
+            int nodeSpacing = 52 + (i % 3) * 14;
+            for (int y = 14 + nodeSpacing; y < floorY - 10; y += nodeSpacing) {
+                g2.fillRect(x - 1, y, stalkW + 2, 3);
+            }
+        }
     }
 
     public void playPlayerMove(Move move) {
@@ -129,17 +257,6 @@ public final class BattleArenaPanel extends JPanel {
         playerSprite.setVisible(true);
         setSprite(playerSprite, "player", "idle", 1);
         setSprite(opponentSprite, opponentFolderName, "idle", 1);
-    }
-
-    @Override
-    protected void paintComponent(Graphics graphics) {
-        super.paintComponent(graphics);
-
-        // === BACKGROUND START ===
-        if (backgroundImage != null) {
-            graphics.drawImage(backgroundImage, 0, 0, getWidth(), getHeight(), this);
-        }
-        // === BACKGROUND END ===
     }
 
     private void startAnimation(String playerFolder, String playerAnimation,
@@ -221,10 +338,17 @@ public final class BattleArenaPanel extends JPanel {
         String resourcePath = "/images/sprites/" + character + "/" + animation
                 + "/" + animation + "_" + frame + ".png";
         URL resource = getClass().getResource(resourcePath);
-        if (resource != null) {
-            return new ImageIcon(resource);
+        ImageIcon raw = resource != null
+                ? new ImageIcon(resource)
+                : new ImageIcon("assets" + resourcePath);
+        if (raw.getIconWidth() > 0 && raw.getIconHeight() > 0 && raw.getIconHeight() < 150) {
+            double scale = 165.0 / raw.getIconHeight();
+            int scaledW = (int) Math.round(raw.getIconWidth() * scale);
+            int scaledH = (int) Math.round(raw.getIconHeight() * scale);
+            Image scaled = raw.getImage().getScaledInstance(scaledW, scaledH, Image.SCALE_DEFAULT);
+            return new ImageIcon(scaled);
         }
-        return new ImageIcon("assets" + resourcePath);
+        return raw;
     }
 
     private String animationFor(Move move) {

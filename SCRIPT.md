@@ -10,7 +10,9 @@
 “Hello, our project is Sumurai, a Java Swing math-combat game. We wanted to
 make arithmetic practice more interactive. A player solves a math problem to
 use a move, and victories help them progress through a 100-stage Journey.
-Students can play as a guest, so a saved account is not needed to try the game.”
+Students can play as a guest, so a saved account is not needed to try the game.
+If the timer expires, the fighter with more remaining HP wins; equal HP is a
+draw. Forfeiting remains a loss.”
 
 ## OOP Implementation — Slides 2–5
 

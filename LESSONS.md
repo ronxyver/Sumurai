@@ -148,6 +148,9 @@ After resolving a turn, the engine checks whether either character has been
 defeated. Otherwise, it generates a new question and resets the answer timer.
 Submitting after the battle ends raises `IllegalStateException`.
 
+When the battle countdown expires, the engine compares current HP and records
+a player win, opponent win, or draw. A forfeit always records an opponent win.
+
 ### Persistence and password handling
 
 `UserRepository` uses `Path` and `Files` to read and write UTF-8 data. Password
@@ -163,6 +166,8 @@ ignored by Git, and out of screenshots or presentation materials.
 The application initializes both repositories at startup. Saving a guest
 profile is a no-op, but completed guest battles are still appended to battle
 history.
+User records now persist a separate draw count; legacy record formats remain
+readable and default that count to zero.
 
 ### Error handling and Swing
 

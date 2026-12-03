@@ -11,7 +11,8 @@
 - **Target users:** Students practicing arithmetic and instructors introducing
   object-oriented design.
 - **Core loop:** Choose a move, solve a generated question, see the combat
-  result, and progress through the Journey.
+  result, and progress through the Journey. If the timer expires, higher
+  remaining HP wins; equal HP results in a draw.
 - **Source tour:** `src/com/sumurai/Main.java`,
   `src/com/sumurai/gui/GameWindow.java`.
 
@@ -169,6 +170,11 @@ build is required.
 
 **Expected:** The correct move reduces opponent health, the game records the
 win, awards 25 experience, and unlocks stage 2 for this guest session.
+
+### Timeout Rule: Remaining HP Decides
+
+When the countdown expires, the character with more remaining HP wins. Equal HP
+produces a draw; forfeiting still awards the battle to the opponent.
 
 ### Edge Case: Malformed answer
 

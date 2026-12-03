@@ -54,7 +54,8 @@ public final class ResultPanel extends JPanel {
                         ? "Stage Complete" : "Retry Level",
                 "Play Again", "Home",
                 onNextLevel, onPlayAgain, onHome,
-                canAdvance || outcome == BattleOutcome.OPPONENT_WON);
+                canAdvance || outcome == BattleOutcome.OPPONENT_WON
+                        || outcome == BattleOutcome.DRAW);
     }
 
     private ResultPanel(BattleOutcome outcome, BattleStats stats, BattleResultMetrics metrics,

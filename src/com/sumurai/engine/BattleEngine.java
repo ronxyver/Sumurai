@@ -143,6 +143,20 @@ public final class BattleEngine {
 
     public BattleOutcome endBattleByTimeout() {
         ensureBattleActive();
+        BattleOutcome timeoutOutcome;
+        if (player.getHealth() > opponent.getHealth()) {
+            timeoutOutcome = BattleOutcome.PLAYER_WON;
+        } else if (opponent.getHealth() > player.getHealth()) {
+            timeoutOutcome = BattleOutcome.OPPONENT_WON;
+        } else {
+            timeoutOutcome = BattleOutcome.DRAW;
+        }
+        finish(timeoutOutcome);
+        return outcome;
+    }
+
+    public BattleOutcome endBattleByForfeit() {
+        ensureBattleActive();
         finish(BattleOutcome.OPPONENT_WON);
         return outcome;
     }

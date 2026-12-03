@@ -5,6 +5,7 @@ public final class BattleStats {
     private int battlesPlayed;
     private int wins;
     private int losses;
+    private int draws;
     private int correctAnswers;
     private int measuredAnswers;
     private int measuredCorrectAnswers;
@@ -14,13 +15,19 @@ public final class BattleStats {
     }
 
     public BattleStats(int battlesPlayed, int wins, int losses, int correctAnswers) {
-        this(battlesPlayed, wins, losses, correctAnswers, 0, 0, 0);
+        this(battlesPlayed, wins, losses, 0, correctAnswers, 0, 0, 0);
     }
 
     public BattleStats(int battlesPlayed, int wins, int losses, int correctAnswers,
                        int measuredAnswers, int measuredCorrectAnswers, long totalAnswerTimeMillis) {
+        this(battlesPlayed, wins, losses, 0, correctAnswers, measuredAnswers,
+                measuredCorrectAnswers, totalAnswerTimeMillis);
+    }
+
+    public BattleStats(int battlesPlayed, int wins, int losses, int draws, int correctAnswers,
+                       int measuredAnswers, int measuredCorrectAnswers, long totalAnswerTimeMillis) {
         if (battlesPlayed < 0 || wins < 0 || losses < 0 || correctAnswers < 0
-                || (long) wins + losses > battlesPlayed
+                || draws < 0 || (long) wins + losses + draws > battlesPlayed
                 || measuredAnswers < 0 || measuredCorrectAnswers < 0
                 || measuredCorrectAnswers > measuredAnswers
                 || measuredCorrectAnswers > correctAnswers || totalAnswerTimeMillis < 0) {
@@ -29,6 +36,7 @@ public final class BattleStats {
         this.battlesPlayed = battlesPlayed;
         this.wins = wins;
         this.losses = losses;
+        this.draws = draws;
         this.correctAnswers = correctAnswers;
         this.measuredAnswers = measuredAnswers;
         this.measuredCorrectAnswers = measuredCorrectAnswers;
@@ -63,12 +71,23 @@ public final class BattleStats {
         if (outcome == null || outcome == BattleOutcome.IN_PROGRESS) {
             throw new IllegalArgumentException("A completed battle outcome is required.");
         }
-        battlesPlayed++;
+        int newWins = wins;
+        int newLosses = losses;
+        int newDraws = draws;
         if (outcome == BattleOutcome.PLAYER_WON) {
-            wins++;
+            newWins = Math.incrementExact(wins);
+        } else if (outcome == BattleOutcome.OPPONENT_WON) {
+            newLosses = Math.incrementExact(losses);
+        } else if (outcome == BattleOutcome.DRAW) {
+            newDraws = Math.incrementExact(draws);
         } else {
-            losses++;
+            throw new IllegalArgumentException("Unsupported completed battle outcome.");
         }
+        int newBattlesPlayed = Math.incrementExact(battlesPlayed);
+        wins = newWins;
+        losses = newLosses;
+        draws = newDraws;
+        battlesPlayed = newBattlesPlayed;
     }
 
     public int getBattlesPlayed() {
@@ -81,6 +100,10 @@ public final class BattleStats {
 
     public int getLosses() {
         return losses;
+    }
+
+    public int getDraws() {
+        return draws;
     }
 
     public int getCorrectAnswers() {

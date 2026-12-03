@@ -98,7 +98,8 @@ public final class GameWindow extends JFrame {
                 () -> {
                     if (canAdvance) {
                         startJourneyBattle(nextLevel, false);
-                    } else if (outcome == BattleOutcome.OPPONENT_WON) {
+                    } else if (outcome == BattleOutcome.OPPONENT_WON
+                            || outcome == BattleOutcome.DRAW) {
                         launchBattle(currentBattle.getOpponent(), currentBattleLevel,
                                 currentBattleProgression, currentBattleLevelScaled);
                     }

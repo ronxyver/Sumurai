@@ -397,10 +397,11 @@ public final class HomePanel extends JPanel {
 
     private JPanel createStatsWidget(BattleStats stats, Runnable onDashboard) {
         JPanel card = createWidgetCard("PROFILE STATS", "View", onDashboard);
-        JPanel lines = new JPanel(new GridLayout(3, 1, 0, 8));
+        JPanel lines = new JPanel(new GridLayout(4, 1, 0, 8));
         lines.setOpaque(false);
         lines.add(createStatLine("Battles", Integer.toString(stats.getBattlesPlayed())));
         lines.add(createStatLine("Wins", Integer.toString(stats.getWins())));
+        lines.add(createStatLine("Draws", Integer.toString(stats.getDraws())));
         lines.add(createStatLine("Correct answers", Integer.toString(stats.getCorrectAnswers())));
         card.add(lines, BorderLayout.CENTER);
         return card;

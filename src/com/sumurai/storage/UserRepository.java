@@ -131,9 +131,9 @@ public final class UserRepository {
             String[] fields = line.split("\\t", -1);
             try {
                 if (fields.length != 8 && fields.length != 9
-                        && fields.length != 11 && fields.length != 12) {
+                        && fields.length != 11 && fields.length != 12 && fields.length != 13) {
                     throw new IllegalArgumentException(
-                            "Expected 8, 9, 11, or 12 tab-separated fields.");
+                            "Expected 8, 9, 11, 12, or 13 tab-separated fields.");
                 }
                 int savedLevel = Integer.parseInt(fields[2]);
                 BattleStats stats;
@@ -149,6 +149,16 @@ public final class UserRepository {
                             Integer.parseInt(fields[5]),
                             Integer.parseInt(fields[6]),
                             Integer.parseInt(fields[7]));
+                } else if (fields.length == 13) {
+                    stats = new BattleStats(
+                            Integer.parseInt(fields[4]),
+                            Integer.parseInt(fields[5]),
+                            Integer.parseInt(fields[6]),
+                            Integer.parseInt(fields[12]),
+                            Integer.parseInt(fields[7]),
+                            Integer.parseInt(fields[9]),
+                            Integer.parseInt(fields[10]),
+                            Long.parseLong(fields[11]));
                 } else {
                     int measuredOffset = fields.length == 12 ? 9 : 8;
                     stats = new BattleStats(
@@ -162,7 +172,7 @@ public final class UserRepository {
                 }
                 int highestUnlockedStage = fields.length == 9
                         ? Integer.parseInt(fields[8])
-                        : fields.length == 12
+                        : fields.length == 12 || fields.length == 13
                             ? Integer.parseInt(fields[8])
                             : 1;
                 highestUnlockedStage = Math.max(1, Math.min(
@@ -192,7 +202,7 @@ public final class UserRepository {
                     + stats.getLosses() + "\t" + stats.getCorrectAnswers() + "\t"
                     + profile.getHighestUnlockedStage() + "\t"
                     + stats.getMeasuredAnswers() + "\t" + stats.getMeasuredCorrectAnswers() + "\t"
-                    + stats.getTotalAnswerTimeMillis());
+                    + stats.getTotalAnswerTimeMillis() + "\t" + stats.getDraws());
         }
         Files.write(dataFile, lines, StandardCharsets.UTF_8);
     }

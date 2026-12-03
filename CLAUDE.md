@@ -66,9 +66,6 @@ src/com/sumurai/
 └── gui/         # GameWindow, LoginPanel, HomePanel, BattlePanel,
                  # ResultPanel, DashboardPanel, LeaderboardPanel, LevelPathPanel,
                  # BattleArenaPanel, MathPromptDialog, BattleResultMetrics, ThemeManager
-tests/
-├── com/sumurai/Test.java
-└── com/sumurai/leaderboard/LeaderboardServiceTest.java
 assets/          # images, gifs, and fonts
 data/            # runtime saves; never commit
 out/             # build output; never commit
@@ -105,8 +102,30 @@ A malformed answer raises `InvalidAnswerException` without consuming a turn. A w
 - Prefer small, cohesive classes, explicit access modifiers, descriptive names, and focused methods. Validate constructor and public-method inputs; keep health, shield, counters, and difficulty bounds valid.
 - Use standard Java formatting and the repository's chosen Java version/build command. Add no new library or configuration without team approval.
 - Each member owns their assigned files. Use a focused branch/PR, coordinate contract changes first, and do not rewrite another member's changes.
-- Add focused tests for changed behavior. Keep negative compile/boundary fixtures isolated from the normal source and test compile.
-- Before finishing, inspect the diff and run the narrowest relevant compile, tests, and package-boundary check. Report any check that could not be run.
+- Use a focused manual walkthrough for behavior changes; do not recreate an automated test source tree unless requested.
+- Before finishing, inspect the diff, compile the application, and manually review package boundaries. Report any check that could not be run.
+
+## Required project documentation maintenance
+
+Whenever code in this repository is written, modified, debugged, or refactored,
+update these four root-level Markdown files in the same change:
+
+- `README.md`: keep the current features, class-level OOP mapping, source tree,
+  UML, prerequisites, build/run commands, sample output, team credits, and
+  acknowledgments accurate.
+- `PRESENTATION.md`: maintain the seven-slide project and demo outline against
+  the current implementation.
+- `SCRIPT.md`: keep the speaker notes and screen/test cues in the same order as
+  the presentation.
+- `LESSONS.md`: explain the latest code change, relevant OOP design and logic,
+  and likely instructor questions with accurate answers.
+
+Ground every example, class diagram, demo result, and code excerpt in the
+current source; do not describe planned or removed behavior as
+implemented. Preserve team credits and never copy runtime account data,
+passwords, hashes, or other private values into documentation. For a
+documentation-only request, update the directly relevant documents without
+inventing code changes.
 
 For the complete architecture, execution plan, and copy-paste session prompt, see [`docs/project-blueprint.md`](docs/project-blueprint.md).
 

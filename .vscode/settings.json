@@ -1,7 +1,6 @@
 {
   "java.project.sourcePaths": [
-    "src",
-    "tests"
+    "src"
   ],
   "java.project.outputPath": "out",
   "java.configuration.updateBuildConfiguration": "automatic"

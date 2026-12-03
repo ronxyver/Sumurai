@@ -1,15 +1,12 @@
 # Project File Map
 
-This map describes the files currently tracked in the repository. Runtime
-saves in `data/` and compiled output in `out/` are local and gitignored.
+This map describes the project files. Runtime saves in `data/` and compiled
+output in `out/` are local and gitignored.
 
 ```text
 Sumurai/
-├── .github/
-│   ├── dependabot.yml
-│   ├── pull_request_template.md
-│   └── workflows/ci.yml
-├── .vscode/                  # Shared Java launch, build, and editor settings
+├── .gitignore
+├── .vscode/                  # Optional VS Code launch, build, and editor settings
 ├── assets/
 │   ├── fonts/YoruKaze-WpYa9.otf
 │   ├── gifs/Ink-WashRoninInFallingLeaves.gif
@@ -19,8 +16,6 @@ Sumurai/
 │   ├── map.md
 │   └── project-blueprint.md
 ├── screenshots/
-├── scripts/
-│   └── check-package-boundaries.ps1
 ├── src/com/sumurai/
 │   ├── Main.java
 │   ├── engine/               # BattleEngine, ProblemGenerator
@@ -28,13 +23,14 @@ Sumurai/
 │   ├── leaderboard/          # Leaderboard categories, entries, and service
 │   ├── model/                # Characters, moves, profiles, and game values
 │   └── storage/              # Account and battle-history persistence
-├── tests/com/sumurai/
-│   ├── Test.java
-│   └── leaderboard/LeaderboardServiceTest.java
-├── CLAUDE.md
-├── CONTRIBUTING.md
-└── README.md
+├── CLAUDE.md                 # Project architecture and maintenance rules
+├── LESSONS.md                # Code study guide and defense Q&A
+├── PRESENTATION.md           # Slide outline and live demo scenarios
+├── README.md                 # Project, OOP, UML, and run instructions
+└── SCRIPT.md                 # Presenter speaking script
 ```
 
 The runtime uses only JDK APIs, including Swing and PBKDF2. There are no
 third-party Java library dependencies. JDK 25 is the supported build version.
+Runtime saves are created in the gitignored `data/` folder; compiled classes go
+in the gitignored `out/` folder.

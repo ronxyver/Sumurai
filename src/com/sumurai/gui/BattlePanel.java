@@ -162,11 +162,10 @@ public final class BattlePanel extends JPanel {
     private JPanel createActionArea() {
         JPanel moves = new JPanel(new GridLayout(2, 3, 12, 10));
         moves.setOpaque(false);
-        String[] names = {"Basic Attack", "Special Attack", "Block", "Heal", "Buff", "Debuff"};
         List<Move> availableMoves = BattleEngine.createStandardMoves();
-        for (int index = 0; index < names.length; index++) {
+        for (int index = 0; index < availableMoves.size(); index++) {
             final Move move = availableMoves.get(index);
-            JButton button = createMoveButton(names[index], move);
+            JButton button = createMoveButton(move.getName());
             button.addActionListener(event -> askForAnswer(move));
             moveButtons[index] = button;
             moves.add(button);
@@ -332,12 +331,8 @@ public final class BattlePanel extends JPanel {
         return button;
     }
 
-    private JButton createMoveButton(String text, Move move) {
+    private JButton createMoveButton(String text) {
         JButton button = new JButton(text);
-        button.setVerticalTextPosition(JButton.BOTTOM);
-        button.setHorizontalTextPosition(JButton.CENTER);
-        button.setIcon(arena.moveIcon(move));
-        button.setIconTextGap(4);
         button.setForeground(INK_COLOR);
         button.setBackground(CARD_COLOR);
         button.setFont(ThemeManager.headingFont(14));

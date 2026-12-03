@@ -1,0 +1,192 @@
+# Sumurai Presentation and Demo Guide
+
+**Suggested duration:** 5 minutes  
+**Project tagline:** Master arithmetic. Defeat opponents. Become a ronin legend.
+
+## Slide 1: Project Introduction
+
+- **Project:** Sumurai, a Java Swing math-combat game.
+- **Problem solved:** Makes arithmetic practice interactive by connecting
+  correct answers to turn-based combat and visible progression.
+- **Target users:** Students practicing arithmetic and instructors introducing
+  object-oriented design.
+- **Core loop:** Choose a move, solve a generated question, see the combat
+  result, and progress through the Journey.
+- **Source tour:** `src/com/sumurai/Main.java`,
+  `src/com/sumurai/gui/GameWindow.java`.
+
+## Slide 2: Encapsulation
+
+- `GameCharacter` stores `name`, `maxHealth`, `health`, and `shieldPoints` as
+  private fields.
+- Public methods (`takeDamage`, `heal`, `addShield`) validate values and keep
+  health and shield state consistent.
+- `UserProfile` validates progression and only unlocks the next stage after a
+  victory on the current stage.
+- `UserRepository` hides file formats and password-hashing details behind
+  `register`, `authenticate`, and `save`.
+
+```java
+private int health;
+private int shieldPoints;
+
+public int takeDamage(int amount) {
+    if (amount < 0) {
+        throw new IllegalArgumentException("Damage cannot be negative.");
+    }
+    int remaining = amount;
+    int shieldDamage = Math.min(shieldPoints, remaining);
+    shieldPoints -= shieldDamage;
+    remaining -= shieldDamage;
+    int oldHealth = health;
+    health = Math.max(0, health - remaining);
+    return oldHealth - health;
+}
+```
+
+**Code:** `src/com/sumurai/model/GameCharacter.java`,
+`src/com/sumurai/model/UserProfile.java`.
+
+## Slide 3: Inheritance
+
+- `Player` and abstract `Opponent` reuse character state and behavior from
+  `GameCharacter`.
+- `Apprentice`, `Ronin`, and `Shogun` configure opponent name, health,
+  difficulty, and base damage through `Opponent`.
+- The six combat moves share validation and `getName`/`getPower` through the
+  abstract `Move` class.
+
+```java
+public final class Apprentice extends Opponent {
+    public Apprentice() {
+        super("Apprentice", 70, Difficulty.EASY, 7);
+    }
+}
+```
+
+**Code:** `src/com/sumurai/model/GameCharacter.java`,
+`src/com/sumurai/model/Opponent.java`,
+`src/com/sumurai/model/Apprentice.java`.
+
+## Slide 4: Abstraction
+
+- `ProblemGenerator` exposes `generate` and `generateForLevel`; callers do not
+  need to manage random operands or exact-division rules.
+- `BattleEngine` exposes battle operations such as `startBattle`,
+  `submitAnswer`, and `endBattleByTimeout`; the Swing screens do not calculate
+  battle damage.
+- `UserRepository` and `BattleHistoryRepository` provide persistence methods
+  while hiding text-file parsing and writes.
+- `BattlePanel` handles presentation and input, delegating combat decisions to
+  `BattleEngine`.
+
+```java
+try {
+    numericAnswer = Integer.parseInt(answer == null ? "" : answer.trim());
+} catch (NumberFormatException exception) {
+    throw new InvalidAnswerException("Enter a whole-number answer.", exception);
+}
+```
+
+After parsing, the engine increments the turn and applies the move or opponent
+attack according to whether the answer is correct.
+
+**Code:** `src/com/sumurai/engine/ProblemGenerator.java`,
+`src/com/sumurai/engine/BattleEngine.java`,
+`src/com/sumurai/storage/UserRepository.java`.
+
+## Slide 5: Polymorphism
+
+- `BattleEngine.createStandardMoves()` provides a collection of different
+  concrete moves through the shared `Move` type.
+- The engine applies each move according to its runtime class: attacks damage
+  the opponent, `Heal` restores health, `Shield` grants defense, while `Buff`
+  and `Debuff` adjust later turns.
+- This implementation uses explicit `instanceof` dispatch in
+  `BattleEngine.applyMove`; it does not use an overridden `execute()` method.
+- `BattlePanel` displays the corresponding text label using `move.getName()`.
+
+```java
+List<Move> availableMoves = BattleEngine.createStandardMoves();
+for (int index = 0; index < availableMoves.size(); index++) {
+    Move move = availableMoves.get(index);
+    JButton button = createMoveButton(move.getName());
+}
+```
+
+**Code:** `src/com/sumurai/engine/BattleEngine.java`,
+`src/com/sumurai/gui/BattlePanel.java`,
+`src/com/sumurai/model/Move.java`.
+
+## Slide 6: External Libraries and Components
+
+The game has **no third-party Java library dependencies**. It uses JDK 25 and
+these imported Java package families:
+
+- `java.awt`, `java.awt.event`, `java.awt.image` — Swing layouts, drawing, and
+  input events
+- `javax.swing`, `javax.swing.table`, `javax.imageio` — UI controls, tables,
+  timers, dialogs, and image loading
+- `java.io`, `java.net`, `java.nio.charset`, `java.nio.file` — resource access
+  and UTF-8 text-file persistence
+- `java.security`, `javax.crypto`, `javax.crypto.spec` — secure random salts,
+  PBKDF2 password hashing, and constant-time hash comparison
+- `java.time` — battle completion timestamps
+- `java.util`, `java.util.concurrent`, `java.util.function` — collections,
+  random problem generation, Swing workers, and callbacks
+- `com.sumurai.*` — the project's own model, engine, storage, leaderboard, and
+  GUI packages
+
+**Development tools:** `javac` and `java` from JDK 25; PowerShell commands in
+the documented build instructions; VS Code is optional. No Maven or Gradle
+build is required.
+
+## Slide 7: Live Demo Scenarios
+
+### Preparation and data
+
+- Start the app from the repository root using the README's JDK 25 PowerShell
+  commands, or launch it with **F5** in VS Code.
+- No pre-loaded user or account is required. Select **PLAY AS GUEST** so the
+  demo does not depend on existing local account data.
+- For a registration demo instead, use a throwaway username and password.
+  Runtime saves are created under `data/`; do not display or share those files.
+- The account and battle-history repositories create their files when
+  initialized. Completing a guest battle also appends a history record. No
+  network service is used.
+
+### Happy Case: Correct answer and winning move
+
+1. Choose **PLAY AS GUEST**, then start unlocked Journey stage 1.
+2. Select **Special Attack** and solve the displayed equation correctly.
+3. Repeat with correct answers until the Apprentice is defeated (70 HP; each
+   Special Attack deals 22 damage).
+4. Show the victory result and return to the Journey.
+
+**Expected:** The correct move reduces opponent health, the game records the
+win, awards 25 experience, and unlocks stage 2 for this guest session.
+
+### Edge Case: Malformed answer
+
+1. Start a battle and select **Basic Attack**.
+2. Enter `not-a-number` in the math prompt.
+
+**Expected:** The UI reports “Enter a whole-number answer.” The invalid input
+does not consume a turn, change health, or count as a measured answer.
+
+### Worst Case: Repeated incorrect answers
+
+1. Restart at Journey stage 1 with the guest profile.
+2. For each prompt, calculate the result and enter a different whole number
+   (for example, the correct answer plus one).
+3. Continue until the player reaches zero health.
+
+**Expected:** Each valid but incorrect answer gives the Apprentice a turn.
+At stage 1 the Apprentice deals 7 damage; the 15th incorrect answer defeats a
+100-HP player. The game displays the opponent victory/loss result.
+
+### Compile fallback
+
+If the live UI demo is unavailable, compile the project using the PowerShell
+commands in the README and confirm that `javac` exits successfully. The
+repository does not currently include an automated test suite.

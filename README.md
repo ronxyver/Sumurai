@@ -13,6 +13,8 @@ questions to use combat moves, survive timed battles, and progress through a
 - Guest play and account registration/login with salted PBKDF2 password hashes
 - Addition, subtraction, multiplication, and exact-division questions
 - Journey progression with locked stages and level-scaled questions/opponents
+- A winding 100-stage path that focuses the latest unlocked stage and supports
+  scrolling or dragging from stage nodes and labels
 - Apprentice, Ronin, and Shogun opponents
 - Basic Attack, Special Attack, Shield, Heal, Buff, and Debuff moves
 - Timed battles with health, shield, answer, result, and battle-log displays

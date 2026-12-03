@@ -90,6 +90,12 @@ answer.]
 are enough to defeat the 70-HP Apprentice. The result screen records the
 victory, awards experience, and unlocks the next Journey stage.”
 
+[ACTION / SCREEN CUE: Return to the Journey and demonstrate scrolling by
+dragging from a stage label as well as a node.]
+
+“The Journey brings the latest unlocked stage into view. The path can be
+navigated with the mouse wheel or by dragging either a stage node or its label.”
+
 ### Edge Case
 
 [ACTION / SCREEN CUE: Start or replay a battle, choose **Basic Attack**, and

@@ -17,10 +17,12 @@ import javax.swing.JPanel;
 import javax.swing.SwingWorker;
 import java.awt.BorderLayout;
 import java.awt.CardLayout;
+import java.awt.Dimension;
 import java.time.Instant;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.concurrent.ExecutionException;
 
 public final class GameWindow extends JFrame {
@@ -46,10 +48,10 @@ public final class GameWindow extends JFrame {
 
     public GameWindow(UserRepository users, BattleHistoryRepository history) {
         super("SUMURAI");
-        this.userRepository = users;
-        this.historyRepository = history;
+        this.userRepository = Objects.requireNonNull(users, "users");
+        this.historyRepository = Objects.requireNonNull(history, "history");
         setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
-        setMinimumSize(new java.awt.Dimension(850, 620));
+        setMinimumSize(new Dimension(850, 620));
         setSize(950, 700);
         setLocationRelativeTo(null);
         getContentPane().setLayout(new BorderLayout());
@@ -62,7 +64,7 @@ public final class GameWindow extends JFrame {
     }
 
     public void showHome(UserProfile profile) {
-        this.currentProfile = profile;
+        this.currentProfile = Objects.requireNonNull(profile, "profile");
         showCard(HOME, new HomePanel(profile,
                 level -> startJourneyBattle(level, false),
                 () -> startJourneyBattle(profile.getHighestUnlockedStage(), true),
@@ -72,8 +74,8 @@ public final class GameWindow extends JFrame {
     }
 
     public void showBattle(UserProfile profile, Opponent opponent) {
-        this.currentProfile = profile;
-        startBattle(opponent);
+        this.currentProfile = Objects.requireNonNull(profile, "profile");
+        startBattle(Objects.requireNonNull(opponent, "opponent"));
     }
 
     public void showResults(BattleOutcome outcome) {
@@ -106,10 +108,6 @@ public final class GameWindow extends JFrame {
                         currentBattleProgression, currentBattleLevelScaled),
                 () -> showHome(currentProfile),
                 canAdvance));
-    }
-
-    private void showBattle(Opponent opponent) {
-        startBattle(opponent);
     }
 
     private void startBattle(Opponent opponent) {
@@ -148,9 +146,24 @@ public final class GameWindow extends JFrame {
         } else {
             currentBattle.startPracticeBattle(player, opponent, level);
         }
-        showCard(BATTLE, new BattlePanel(currentBattle,
+        BattlePanel battlePanel = new BattlePanel(currentBattle,
                 (outcome, metrics) -> showResults(outcome, metrics),
-                () -> showHome(currentProfile)));
+                () -> showHome(currentProfile));
+        battlePanel.setLevelInfo(
+                "Level " + level + ": " + opponent.getName(),
+                "Difficulty: " + difficultyForLevel(level)
+        );
+        showCard(BATTLE, battlePanel);
+    }
+
+    private static String difficultyForLevel(int level) {
+        if (level <= 5) {
+            return "Easy";
+        }
+        if (level <= 10) {
+            return "Medium";
+        }
+        return "Hard";
     }
 
     private void showDashboard() {

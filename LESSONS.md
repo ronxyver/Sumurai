@@ -1,21 +1,22 @@
 # Sumurai Developer Study Guide
 
-This guide describes the code currently in the repository. The latest gameplay
-change resolves timeout outcomes by comparing remaining HP; earlier GUI changes
-include the dedicated battle-history screen and text-only move buttons.
+This guide describes the code currently in the repository. The latest GUI fix
+lets players drag the Journey path from both stage nodes and their labels.
+Earlier GUI changes added a dedicated battle-history screen and replaced
+battle-menu move pictures with text labels.
 
-## Latest Gameplay Update: HP-Based Timeout Results
+## Latest GUI Fix: Dragging the Journey Path
 
-When the countdown expires, `BattleEngine.endBattleByTimeout()` compares the
-player's current HP with the opponent's. The higher value wins; equal HP
-produces `BattleOutcome.DRAW`. Draws are recorded separately from wins and
-losses, included in the result and home screens, saved with user statistics,
-and written to battle history. Existing user records without a draw field load
-with zero draws and are upgraded when next saved.
+`LevelPathPanel` attaches the same `DragScroller` mouse and mouse-motion
+listeners to each stage label as to each stage node. Swing sends mouse events
+to the component under the pointer; they do not automatically bubble from a
+label to its parent path. Registering the listeners on labels makes dragging
+from their text scroll the viewport just like dragging from a node. Wheel
+scrolling and level selection behavior are unchanged.
 
-Forfeiting is deliberately separate: `BattlePanel` calls
-`BattleEngine.endBattleByForfeit()`, which awards the battle to the opponent
-regardless of current HP.
+The label is still only a label: selecting a stage remains the responsibility
+of its button. The panel delegates a selected stage through its
+`IntConsumer` callback, while `DragScroller` only updates the Swing viewport.
 
 ## Latest GUI Update: Dedicated Battle History
 
@@ -202,10 +203,12 @@ cannot be parsed as a whole number throws `InvalidAnswerException` and does not
 consume the turn. A parsed integer that differs from the correct answer is a
 valid attempt, so the turn is recorded and the opponent attacks.
 
-### 4. Who wins when the battle timer expires?
+### 4. Why does the path add drag listeners to stage labels?
 
-The character with more current HP wins. Equal HP is recorded as a draw; a
-forfeit is always an opponent win.
+Mouse events go to the component directly under the pointer; a parent panel
+does not automatically receive a label's drag events. Attaching the shared
+scroller to both labels and buttons lets users drag from either without
+changing which control selects a stage.
 
 ## Checks to Run Before Presenting
 

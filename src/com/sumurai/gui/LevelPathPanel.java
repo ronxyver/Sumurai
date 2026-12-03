@@ -30,20 +30,20 @@ import java.awt.event.MouseWheelEvent;
 import java.util.Objects;
 import java.util.function.IntConsumer;
 
-/** Renders the 100-stage winding crimson hex path with scroll and mouse-drag navigation. */
+/** Renders the winding crimson hex stage path with scroll and mouse-drag navigation. */
 public final class LevelPathPanel extends JPanel {
-    private static final int STAGE_COUNT = UserProfile.MAX_JOURNEY_STAGE;
+    private static final int STAGE_COUNT = Math.max(1, UserProfile.MAX_JOURNEY_STAGE);
     private static final int STAGE_SPACING_Y = 128;
     private static final int TOP_PADDING = 54;
     private static final int NODE_WIDTH = 74;
     private static final int NODE_HEIGHT = 76;
 
-    // Parchment & Crimson Palette (matching inspo)
-    private static final Color CRIMSON_TOP = new Color(162, 36, 36);
-    private static final Color CRIMSON_HOVER = new Color(182, 46, 46);
-    private static final Color CRIMSON_SIDE = new Color(98, 18, 18);
-    private static final Color CRIMSON_OUTLINE = new Color(74, 12, 12);
-    private static final Color GOLD_ACCENT = new Color(235, 190, 82);
+    // Crimson, Gold & Parchment Palette aligned with ThemeManager
+    private static final Color CRIMSON_TOP = new Color(145, 35, 35);
+    private static final Color CRIMSON_HOVER = new Color(172, 44, 44);
+    private static final Color CRIMSON_SIDE = new Color(96, 20, 20);
+    private static final Color CRIMSON_OUTLINE = new Color(72, 46, 32);
+    private static final Color GOLD_ACCENT = new Color(212, 168, 79);
 
     private static final Color LOCKED_TOP = new Color(214, 198, 174);
     private static final Color LOCKED_SIDE = new Color(172, 154, 130);
@@ -51,8 +51,6 @@ public final class LevelPathPanel extends JPanel {
 
     private static final Color PATH_LINE = new Color(214, 196, 168);
     private static final Color PATH_DOT = new Color(192, 172, 144);
-    private static final Color INK = new Color(30, 26, 23);
-    private static final Color MUTED_INK = new Color(110, 94, 78);
     private static final Color CARD_BORDER = new Color(214, 194, 160);
 
     public LevelPathPanel(UserProfile profile, IntConsumer onLevelSelected) {
@@ -61,25 +59,27 @@ public final class LevelPathPanel extends JPanel {
         setOpaque(false);
         setLayout(new BorderLayout(0, 8));
 
+        int highestUnlocked = Math.max(1,
+                Math.min(STAGE_COUNT, profile.getHighestUnlockedStage()));
+
         // Subtle progress header aligned with parchment theme
         JPanel heading = new JPanel(new BorderLayout());
         heading.setOpaque(false);
         heading.setBorder(BorderFactory.createEmptyBorder(0, 8, 2, 8));
 
         JLabel title = new JLabel("Bushido Trail");
-        title.setForeground(MUTED_INK);
-        title.setFont(new Font("SansSerif", Font.BOLD, 12));
+        title.setForeground(ThemeManager.mutedTextColor());
+        title.setFont(ThemeManager.boldBodyFont(12));
 
-        JLabel progress = new JLabel(profile.getHighestUnlockedStage()
+        JLabel progress = new JLabel(highestUnlocked
                 + " / " + STAGE_COUNT + " stages unlocked");
-        progress.setForeground(MUTED_INK);
-        progress.setFont(new Font("SansSerif", Font.BOLD, 12));
+        progress.setForeground(ThemeManager.mutedTextColor());
+        progress.setFont(ThemeManager.boldBodyFont(12));
 
         heading.add(title, BorderLayout.WEST);
         heading.add(progress, BorderLayout.EAST);
         add(heading, BorderLayout.NORTH);
 
-        int highestUnlocked = profile.getHighestUnlockedStage();
         PathTrack track = new PathTrack(highestUnlocked);
         DragScroller dragScroller = new DragScroller(track);
         track.addMouseListener(dragScroller);
@@ -106,8 +106,10 @@ public final class LevelPathPanel extends JPanel {
             track.addNode(stage, node);
 
             JLabel label = new JLabel("Stage " + stage, SwingConstants.CENTER);
-            label.setFont(new Font("SansSerif", Font.BOLD, 12));
-            label.setForeground(unlocked ? INK : MUTED_INK);
+            label.setFont(ThemeManager.boldBodyFont(12));
+            label.setForeground(unlocked ? ThemeManager.textColor() : ThemeManager.mutedTextColor());
+            label.addMouseListener(dragScroller);
+            label.addMouseMotionListener(dragScroller);
             label.addMouseWheelListener(dragScroller);
             track.addStageLabel(stage, label);
         }
@@ -122,13 +124,17 @@ public final class LevelPathPanel extends JPanel {
         scrollPane.addMouseWheelListener(dragScroller);
         add(scrollPane, BorderLayout.CENTER);
 
-        // Auto-scroll to the player's current unlocked stage
+        // Auto-scroll to the player's current unlocked stage once laid out
         SwingUtilities.invokeLater(() -> {
+            track.doLayout();
             JViewport viewport = scrollPane.getViewport();
+            int extentH = viewport.getExtentSize().height;
+            if (extentH <= 0) {
+                extentH = scrollPane.getHeight();
+            }
             int stageCenterY = getStageCenterY(highestUnlocked);
-            int maxViewY = Math.max(0, track.getHeight() - viewport.getExtentSize().height);
-            int viewY = Math.max(0, Math.min(maxViewY,
-                    stageCenterY - viewport.getExtentSize().height / 2));
+            int maxViewY = Math.max(0, track.getPreferredSize().height - extentH);
+            int viewY = Math.max(0, Math.min(maxViewY, stageCenterY - extentH / 2));
             viewport.setViewPosition(new Point(0, viewY));
         });
     }
@@ -136,7 +142,6 @@ public final class LevelPathPanel extends JPanel {
     /** Computes the winding horizontal offset so nodes curve like a trail. */
     private static int getStageCenterX(int stage, int panelWidth) {
         int centerX = Math.max(220, panelWidth) / 2;
-        // Smooth S-curve wave across stages (matches the winding stepping stones in inspo)
         double wave = Math.sin((stage - 1) * 0.85) * 64.0;
         return (int) Math.round(centerX + wave);
     }
@@ -205,7 +210,7 @@ public final class LevelPathPanel extends JPanel {
                 g.setColor(stage < highestUnlocked ? new Color(198, 174, 140) : PATH_LINE);
                 g.drawLine(x1, y1, x2, y2);
 
-                // Decorative trail dots between stages (matching inspo)
+                // Decorative trail dots between stages
                 g.setColor(PATH_DOT);
                 for (double t : new double[]{0.44, 0.50, 0.56}) {
                     int dx = (int) Math.round(x1 + (x2 - x1) * t);
@@ -214,7 +219,7 @@ public final class LevelPathPanel extends JPanel {
                 }
             }
 
-            // 2. Draw floating white "START" badge above the player's current unlocked stage
+            // 2. Draw floating "START" badge above the player's current unlocked stage
             if (highestUnlocked >= 1 && highestUnlocked <= STAGE_COUNT) {
                 int cx = getStageCenterX(highestUnlocked, w);
                 int cy = getStageCenterY(highestUnlocked);
@@ -226,7 +231,7 @@ public final class LevelPathPanel extends JPanel {
 
         private void drawStartBadge(Graphics2D g, int centerX, int topY) {
             String text = "START";
-            g.setFont(new Font("SansSerif", Font.BOLD, 12));
+            g.setFont(ThemeManager.boldBodyFont(12));
             FontMetrics fm = g.getFontMetrics();
             int padX = 14;
             int badgeW = fm.stringWidth(text) + padX * 2;
@@ -237,11 +242,11 @@ public final class LevelPathPanel extends JPanel {
             g.setColor(new Color(60, 45, 30, 35));
             g.fillRoundRect(x, topY + 2, badgeW, badgeH, 10, 10);
 
-            // White pill background
-            g.setColor(Color.WHITE);
+            // Light parchment pill background
+            g.setColor(ThemeManager.parchmentLightColor());
             g.fillRoundRect(x, topY, badgeW, badgeH, 10, 10);
 
-            // Parchment border
+            // Border
             g.setColor(CARD_BORDER);
             g.setStroke(new BasicStroke(1.4f));
             g.drawRoundRect(x, topY, badgeW, badgeH, 10, 10);
@@ -252,7 +257,7 @@ public final class LevelPathPanel extends JPanel {
                     new int[]{topY + badgeH, topY + badgeH, topY + badgeH + 5},
                     3
             );
-            g.setColor(Color.WHITE);
+            g.setColor(ThemeManager.parchmentLightColor());
             g.fillPolygon(pointer);
             g.setColor(CARD_BORDER);
             g.drawLine(centerX - 5, topY + badgeH, centerX, topY + badgeH + 5);
@@ -291,7 +296,6 @@ public final class LevelPathPanel extends JPanel {
             int[] xs = new int[6];
             int[] ys = new int[6];
             for (int i = 0; i < 6; i++) {
-                // Pointy-top hexagon orientation matching inspo
                 double angle = Math.toRadians(60 * i - 90);
                 xs[i] = cx + (int) Math.round(rx * Math.cos(angle));
                 ys[i] = cy + (int) Math.round(ry * Math.sin(angle));
@@ -307,7 +311,7 @@ public final class LevelPathPanel extends JPanel {
             int w = getWidth();
             int h = getHeight();
             int cx = w / 2;
-            int depth = 9; // 3D vertical extrusion height
+            int depth = 9;
             boolean pressed = unlocked && getModel().isPressed();
             boolean hover = unlocked && getModel().isRollover();
 
@@ -335,7 +339,7 @@ public final class LevelPathPanel extends JPanel {
             g.setColor(fill);
             g.fillPolygon(topHex);
 
-            // Inner decorative emblem ring (inspired by the crest on your inspo buttons)
+            // Inner decorative emblem ring
             Polygon innerHex = createHexagon(cx, topCenterY, rx - 6, ry - 5);
             g.setColor(unlocked ? new Color(255, 220, 160, 75) : new Color(255, 255, 255, 60));
             g.setStroke(new BasicStroke(1.2f));
@@ -346,9 +350,9 @@ public final class LevelPathPanel extends JPanel {
             g.setStroke(new BasicStroke(1.6f));
             g.drawPolygon(topHex);
 
-            // Stage Number or Boss Crown on every 5th stage
+            // Stage Number
             g.setFont(new Font("SansSerif", Font.BOLD, 16));
-            g.setColor(unlocked ? (isCurrent ? GOLD_ACCENT : Color.WHITE) : MUTED_INK);
+            g.setColor(unlocked ? (isCurrent ? GOLD_ACCENT : Color.WHITE) : ThemeManager.mutedTextColor());
             String label = Integer.toString(stage);
             FontMetrics fm = g.getFontMetrics();
             int tx = cx - fm.stringWidth(label) / 2;

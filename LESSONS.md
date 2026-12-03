@@ -1,22 +1,81 @@
 # Sumurai Developer Study Guide
 
-This guide describes the code currently in the repository. The latest GUI
-change adds centralized Swing theme defaults so standard controls match the
-dojo-style custom panels. Earlier GUI fixes added battle history and Journey
-path dragging from both stage nodes and labels.
+This guide describes the code currently in the repository. The latest update
+integrates generated sprite sheets for all fighters, moves them closer together
+in the battle arena, and adds Emperor as the final Journey opponent.
+Earlier GUI updates centralized Swing styling in `ThemeManager`, revised the
+battle-screen layout, let players drag the Journey path from stage labels,
+added a dedicated battle-history screen, and replaced battle-menu move pictures
+with text labels.
 
-## Latest GUI Update: Shared Theme Defaults
+## Latest GUI Update: Generated Character Sprite Sheets
 
-`ThemeManager.applyApplicationTheme()` applies Sumurai's parchment, crimson,
-gold, navy, and ink palette to Swing UI defaults for panels, labels, buttons,
-text fields, tables, scroll panes, progress bars, tooltips, and dialogs.
-`Main.main()` applies the theme before `GameWindow` is created, and
-`GameWindow` also gives its card container and content pane the parchment
-background.
+`BattleArenaPanel` looks for each 2560×1440 sheet in either
+`assets/images/sprites/<character>/` or directly in `assets/images/sprites/`.
+It validates the expected size and slices the sheet into 9 rows by 16 columns
+of 160×160 frames. The rows map to idle, basic attack, attack, special attack,
+shield, heal, buff, debuff, and hurt. The player, Apprentice, Ronin, Shogun,
+and Emperor sheets are all supported. Idle rows loop, and an action plays its
+row before the arena returns to idle.
 
-This centralizes repeated visual decisions without moving combat or persistence
-rules into the GUI classes. Custom screens can still paint their detailed dojo
-backdrops, while ordinary Swing controls inherit the same visual palette.
+The arena scales each generated 160×160 frame to 240×240 with Java's nearest-
+neighbor interpolation. Fighter lane centers now leave only about 15% of arena
+width between them, producing visible sprite overlap.
+
+Image reading and frame extraction run in a `SwingWorker`, so large images are
+not decoded on the Swing Event Dispatch Thread. The worker's `done()` method
+installs cached frame icons and refreshes the visible animation. Reusing the
+icons instead of creating new ones on every animation tick reduces allocation
+churn; legacy per-frame fallback icons are cached too. A missing full sheet
+falls back to the matching legacy assets when they are available.
+`BattlePanel` asks the arena to show an opponent attack on an incorrect
+answer; the arena coordinates that with the player's hurt animation.
+
+Support moves intentionally have no opponent hit animation. The arena represents
+that with a `null` opponent animation, so `spriteSheetRow` treats `null` as “no
+sprite row.” The opponent idle frame now continues advancing during those
+player-only actions instead of remaining stuck on the first frame.
+
+On a correct answer, Heal, Shield, and Buff affect the player; Debuff reduces
+enemy damage. On an incorrect support answer, those effects backfire to the
+opposite fighter: the enemy receives Heal, Shield, or Buff, while the player
+receives Debuff to outgoing damage. The enemy still counterattacks after a
+wrong answer. Buffs and debuffs track remaining turns independently for both
+fighters, appear in their HUD status chips, and adjust only the affected
+fighter's outgoing attacks. Incorrect Basic and Special Attacks retain the
+enemy-counterattack behavior.
+
+`BattleEngine.createOpponentForLevel()` maps Apprentice to stages 1–25, Ronin
+to 26–60, Shogun to 61–80, and Emperor to 81–100. The new `Emperor` class
+provides its own health, difficulty, and damage values through `Opponent`.
+Presentation and animation timing remain in `BattleArenaPanel`; move selection
+and combat outcomes remain owned by `BattlePanel` and `BattleEngine`.
+
+## Battle Screen Lifecycle
+
+Each battle creates Swing timers for the battle clock, answer clock, and sprite
+animation. `BattlePanel.dispose()` stops all three and clears pending question
+references. It runs when a battle ends, when the player leaves, and when
+`GameWindow.showCard()` replaces or hides the battle screen. The arena also
+prevents image-loader callbacks from restarting animation after disposal.
+Without this cleanup, removed battle panels remain reachable through Swing's
+timer queue, and each replay leaves more animation timers and decoded sprite
+frames alive, eventually causing sluggishness or freezes.
+
+## Latest GUI Update: Centralized Theme and Battle Layout
+
+`ThemeManager.applyApplicationTheme()` sets Swing `UIManager` defaults for
+standard controls such as buttons, text fields, tables, and tooltips. The
+application applies these defaults before constructing its window, and
+`GameWindow` also applies them in its constructor. Custom-painted screens
+continue to use `ThemeManager` color and font methods directly.
+
+`BattlePanel` places the timer in a compact top-center plaque and the math
+question in a separate scroll below it. The question scroll leaves more of the
+dojo arena visible; the level and difficulty scrolls and fighter status panels
+remain at the sides. `ThemeManager` owns reusable presentation choices, while
+`BattlePanel` owns battle-screen layout and `BattleEngine` continues to own
+combat rules.
 
 ## Latest GUI Fix: Dragging the Journey Path
 
@@ -153,7 +212,8 @@ turn count:
 - **Malformed text** (for example, `not-a-number`) throws
   `InvalidAnswerException`; no turn or answer metric is consumed.
 - **A whole-number wrong answer** is valid input: the engine records the
-  answer, increments the turn, and lets the opponent attack.
+  answer and increments the turn. Wrong support effects backfire and the
+  opponent attacks.
 - **A correct answer** records the answer and calls `applyMove` for the
   selected action.
 
@@ -181,6 +241,13 @@ profile is a no-op, but completed guest battles are still appended to battle
 history.
 User records now persist a separate draw count; legacy record formats remain
 readable and default that count to zero.
+
+An optional local admin/demo account is initialized only when
+`SUMURAI_ADMIN_PASSWORD` is present at startup. `UserRepository` creates the
+`admin` profile with all Journey stages unlocked and uses the same salted
+PBKDF2 storage as normal registration. If that username already exists, the
+configured password must match before its progression is raised; otherwise
+startup reports the mismatch rather than replacing the account.
 
 ### Error handling and Swing
 
@@ -214,7 +281,9 @@ would be a possible future design, but it is not the current implementation.
 The engine parses the submitted text before incrementing the turn. Text that
 cannot be parsed as a whole number throws `InvalidAnswerException` and does not
 consume the turn. A parsed integer that differs from the correct answer is a
-valid attempt, so the turn is recorded and the opponent attacks.
+valid attempt, so the turn is recorded. Support moves backfire onto the other
+fighter and the opponent counterattacks; incorrect Basic and Special Attacks
+keep the existing counterattack rule.
 
 ### 4. Why does the path add drag listeners to stage labels?
 
@@ -222,6 +291,13 @@ Mouse events go to the component directly under the pointer; a parent panel
 does not automatically receive a label's drag events. Attaching the shared
 scroller to both labels and buttons lets users drag from either without
 changing which control selects a stage.
+
+### 5. Why use `ThemeManager` for Swing styling?
+
+`ThemeManager` keeps shared colors and fonts in one GUI helper and installs
+defaults through `UIManager`, so standard Swing controls use the same palette.
+Custom-painted components can still request the same values directly. It does
+not move screen layout or game rules out of their owning classes.
 
 ## Checks to Run Before Presenting
 

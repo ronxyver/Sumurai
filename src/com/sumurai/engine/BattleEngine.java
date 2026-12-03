@@ -6,6 +6,7 @@ import com.sumurai.model.BattleOutcome;
 import com.sumurai.model.BasicAttack;
 import com.sumurai.model.Buff;
 import com.sumurai.model.Debuff;
+import com.sumurai.model.Emperor;
 import com.sumurai.model.GameCharacter;
 import com.sumurai.model.Heal;
 import com.sumurai.model.InvalidAnswerException;
@@ -33,8 +34,12 @@ public final class BattleEngine {
     private int turns;
     private int bonusDamage;
     private int bonusDamageTurns;
+    private int opponentBonusDamage;
+    private int opponentBonusDamageTurns;
     private int reducedOpponentDamage;
     private int reducedOpponentDamageTurns;
+    private int reducedPlayerDamage;
+    private int reducedPlayerDamageTurns;
     private int battleLevel = 1;
     private boolean levelScaledQuestions;
     private boolean progressionBattle;
@@ -56,7 +61,10 @@ public final class BattleEngine {
         if (level <= 60) {
             return new Ronin();
         }
-        return new Shogun();
+        if (level <= 80) {
+            return new Shogun();
+        }
+        return new Emperor();
     }
 
     public static List<Move> createStandardMoves() {
@@ -98,8 +106,12 @@ public final class BattleEngine {
         this.turns = 0;
         this.bonusDamage = 0;
         this.bonusDamageTurns = 0;
+        this.opponentBonusDamage = 0;
+        this.opponentBonusDamageTurns = 0;
         this.reducedOpponentDamage = 0;
         this.reducedOpponentDamageTurns = 0;
+        this.reducedPlayerDamage = 0;
+        this.reducedPlayerDamageTurns = 0;
         this.battleRecorded = false;
         this.outcome = BattleOutcome.IN_PROGRESS;
         this.currentProblem = generateNextProblem();
@@ -126,8 +138,11 @@ public final class BattleEngine {
         if (correct) {
             applyMove(move);
         } else {
-            attack(player, opponent.getDamagePerTurn());
-            reduceDebuffDuration();
+            if (move instanceof Heal || move instanceof Shield
+                    || move instanceof Buff || move instanceof Debuff) {
+                applyBackfire(move);
+            }
+            opponentAttack();
         }
 
         if (!player.isAlive()) {
@@ -181,13 +196,31 @@ public final class BattleEngine {
         return turns;
     }
 
+    public int getPlayerBuffTurns() {
+        return bonusDamageTurns;
+    }
+
+    public int getPlayerDebuffTurns() {
+        return reducedPlayerDamageTurns;
+    }
+
+    public int getOpponentBuffTurns() {
+        return opponentBonusDamageTurns;
+    }
+
+    public int getOpponentDebuffTurns() {
+        return reducedOpponentDamageTurns;
+    }
+
     private void applyMove(Move move) {
         if (move instanceof BasicAttack || move instanceof SpecialAttack) {
             long totalDamage = (long) move.getPower()
-                    + (bonusDamageTurns > 0 ? bonusDamage : 0);
-            int damage = (int) Math.min(Integer.MAX_VALUE, totalDamage);
+                    + (bonusDamageTurns > 0 ? bonusDamage : 0)
+                    - (reducedPlayerDamageTurns > 0 ? reducedPlayerDamage : 0);
+            int damage = (int) Math.max(1, Math.min(Integer.MAX_VALUE, totalDamage));
             opponent.takeDamage(damage);
             reduceBonusDuration();
+            reducePlayerDebuffDuration();
         } else if (move instanceof Heal) {
             player.heal(move.getPower());
         } else if (move instanceof Shield) {
@@ -205,24 +238,60 @@ public final class BattleEngine {
         }
     }
 
-    private void attack(GameCharacter target, int baseDamage) {
-        double damageMultiplier = 1.0 + (battleLevel - 1) * 0.02;
-        int damage = (int) Math.round(baseDamage * damageMultiplier);
-        if (reducedOpponentDamageTurns > 0) {
-            damage = Math.max(1, damage - reducedOpponentDamage);
+    private void applyBackfire(Move move) {
+        if (move instanceof Heal) {
+            opponent.heal(move.getPower());
+        } else if (move instanceof Shield) {
+            opponent.addShield(move.getPower());
+        } else if (move instanceof Buff) {
+            Buff buff = (Buff) move;
+            opponentBonusDamage = buff.getMagnitude();
+            opponentBonusDamageTurns = buff.getRemainingTurns();
+        } else if (move instanceof Debuff) {
+            Debuff debuff = (Debuff) move;
+            reducedPlayerDamage = debuff.getMagnitude();
+            reducedPlayerDamageTurns = debuff.getRemainingTurns();
+        } else {
+            throw new IllegalArgumentException("Unsupported backfire move type: "
+                    + move.getClass().getName());
         }
-        target.takeDamage(damage);
+    }
+
+    private void opponentAttack() {
+        double damageMultiplier = 1.0 + (battleLevel - 1) * 0.02;
+        long totalDamage = Math.round(opponent.getDamagePerTurn() * damageMultiplier)
+                + (opponentBonusDamageTurns > 0 ? opponentBonusDamage : 0)
+                - (reducedOpponentDamageTurns > 0 ? reducedOpponentDamage : 0);
+        int damage = (int) Math.max(1, Math.min(Integer.MAX_VALUE, totalDamage));
+        player.takeDamage(damage);
+        reduceOpponentBuffDuration();
+        reduceDebuffDuration();
+    }
+
+    private void reduceOpponentBuffDuration() {
+        if (opponentBonusDamageTurns > 0 && --opponentBonusDamageTurns == 0) {
+            opponentBonusDamage = 0;
+        }
+    }
+
+    private void reducePlayerDebuffDuration() {
+        if (reducedPlayerDamageTurns > 0 && --reducedPlayerDamageTurns == 0) {
+            reducedPlayerDamage = 0;
+        }
+    }
+
+    private void reduceDebuffDuration() {
+        if (reducedOpponentDamageTurns > 0) {
+            reducedOpponentDamageTurns--;
+            if (reducedOpponentDamageTurns == 0) {
+                reducedOpponentDamage = 0;
+            }
+        }
     }
 
     private void reduceBonusDuration() {
         if (bonusDamageTurns > 0 && --bonusDamageTurns == 0) {
             bonusDamage = 0;
-        }
-    }
-
-    private void reduceDebuffDuration() {
-        if (reducedOpponentDamageTurns > 0 && --reducedOpponentDamageTurns == 0) {
-            reducedOpponentDamage = 0;
         }
     }
 

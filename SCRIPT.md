@@ -10,6 +10,10 @@
 “Hello, our project is Sumurai, a Java Swing math-combat game. We wanted to
 make arithmetic practice more interactive. A player solves a math problem to
 use a move, and victories help them progress through a 100-stage Journey.
+All five fighters use generated 16-frame sprite-sheet animations, enlarged to
+240 pixels with nearest-neighbor scaling so the pixel art remains crisp. Their
+frames are cached for reuse, and the fighters stand close enough to overlap a
+little in the battle arena.
 Students can play as a guest, so a saved account is not needed to try the game.
 If the timer expires, the fighter with more remaining HP wins; equal HP is a
 draw. Forfeiting remains a loss.”
@@ -33,9 +37,10 @@ while `UserRepository` hides account-file and password-hashing details.”
 `Opponent.java` and `GameCharacter.java`.]
 
 “Inheritance lets related classes reuse common behavior. Both the player and
-opponents are game characters. The Apprentice, Ronin, and Shogun inherit
-opponent behavior and provide their own stats. The move classes also share
-their name and power validation through the abstract `Move` class.”
+opponents are game characters. The Apprentice, Ronin, Shogun, and Emperor
+inherit opponent behavior and provide their own stats. The Emperor appears in
+the final 20 Journey stages. The move classes also share their name and power
+validation through the abstract `Move` class.”
 
 ### Abstraction — Slide 4
 
@@ -74,6 +79,10 @@ project can be compiled with `javac` and run with `java`.”
 “No pre-loaded account is needed. I’ll enter as a guest so we don’t rely on or
 show any local account data.”
 
+“For full-stage testing, Sumurai can seed a local admin profile from a password
+provided in the startup environment. It unlocks all 100 Journey stages, while
+the repository stores only a salted PBKDF2 hash.”
+
 [ACTION / SCREEN CUE: From the Home screen, select **History**.]
 
 “History now appears as a dedicated screen. It is loaded in a background worker,
@@ -84,11 +93,20 @@ timestamp. The Home button returns to the Journey.”
 
 [ACTION / SCREEN CUE: Click **PLAY AS GUEST**, start Journey stage 1, and choose
 **Special Attack**. Solve each displayed question and submit the correct
-answer.]
+answer. Point out the player move and Apprentice hurt animations.]
 
-“A correct answer lets the selected move land. Four 22-point Special Attacks
-are enough to defeat the 70-HP Apprentice. The result screen records the
-victory, awards experience, and unlocks the next Journey stage.”
+“A correct answer lets the selected move land. The battle arena plays the
+selected player move and the Apprentice's hurt sequence. Full character sheets
+return to idle after their 16-frame action. Four 22-point Special Attacks are
+enough to defeat the 70-HP Apprentice. Shield, Heal, Buff, and Debuff also play
+their dedicated animations while the opponent's idle loop continues. Correct
+support moves help the player, except Debuff which weakens the opponent. A
+wrong support answer backfires onto the opposite fighter, then the opponent
+counterattacks; a wrong attack keeps the existing counterattack rule. The
+fighters overlap to make the encounter feel closer. The result screen records
+the victory, awards experience, and unlocks the next Journey stage. The arena's
+timers stop when the result appears, so hidden battle screens don't keep
+animating. Emperor battles appear in the final 20 Journey stages.”
 
 [ACTION / SCREEN CUE: Return to the Journey and demonstrate scrolling by
 dragging from a stage label as well as a node.]
@@ -109,10 +127,10 @@ battle engine rejects it without consuming a turn.”
 [ACTION / SCREEN CUE: Restart at stage 1. For each prompt, deliberately submit
 a wrong whole-number result until the defeat screen appears.]
 
-“A valid but incorrect answer gives the opponent an attack. At stage 1, the
-Apprentice deals 7 damage against 100 player health, so 15 wrong answers result
-in defeat. This demonstrates that invalid input and a wrong answer are handled
-as different cases.”
+“A valid but incorrect answer makes support moves backfire, and the opponent
+still attacks. At stage 1, the Apprentice deals 7 damage against 100 player
+health, so 15 unsupported mistakes can result in defeat. This demonstrates that
+invalid input and a wrong answer are handled as different cases.”
 
 ### Closing
 

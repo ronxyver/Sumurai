@@ -87,6 +87,47 @@ public final class UserRepository {
         }
     }
 
+    public synchronized UserProfile ensureAdminAccount(String username, char[] password)
+            throws IOException {
+        if (password == null) {
+            throw new IllegalArgumentException("Password is required.");
+        }
+        try {
+            validateUsername(username);
+            if (password.length < 4) {
+                throw new IllegalArgumentException(
+                        "Password must contain at least four characters.");
+            }
+
+            Map<String, UserProfile> profiles = readProfiles();
+            UserProfile existing = profiles.get(username);
+            if (existing != null) {
+                if (!passwordMatches(password, existing.getPasswordHash())) {
+                    throw new IOException(
+                            "Configured admin password does not match the saved account.");
+                }
+                if (existing.getHighestUnlockedStage() < UserProfile.MAX_JOURNEY_STAGE) {
+                    existing = new UserProfile(
+                            existing.getUsername(), existing.getPasswordHash(),
+                            existing.getLevel(), existing.getExperience(), existing.getStats(),
+                            UserProfile.MAX_JOURNEY_STAGE);
+                    profiles.put(username, existing);
+                    writeProfiles(profiles);
+                }
+                return existing;
+            }
+
+            UserProfile admin = new UserProfile(
+                    username, hashPassword(password), 1, 0, new BattleStats(),
+                    UserProfile.MAX_JOURNEY_STAGE);
+            profiles.put(username, admin);
+            writeProfiles(profiles);
+            return admin;
+        } finally {
+            Arrays.fill(password, '\0');
+        }
+    }
+
     public synchronized void save(UserProfile profile) throws IOException {
         if (profile == null) {
             throw new IllegalArgumentException("Profile is required.");

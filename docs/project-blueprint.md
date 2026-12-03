@@ -1,6 +1,6 @@
 # Sumurai Project Blueprint
 
-This is the architecture and workflow reference for the Java prototype. It follows the inventory in [`map.md`](map.md). The game loop is math-answer combat: correct answers let the player use a move, incorrect answers allow the opponent to attack, and the battle ends when a character is defeated or the timer expires.
+This is the architecture and workflow reference for the Java prototype. It follows the inventory in [`map.md`](map.md). The game loop is math-answer combat: correct answers apply a move, incorrect support moves backfire onto the opposite fighter, and incorrect answers still let the opponent counterattack. The battle ends when a character is defeated or the timer expires.
 
 `Main.java` is the entry point. The former `LoginUI.java` has been replaced by `LoginPanel.java`.
 
@@ -56,6 +56,12 @@ This package contains game data and domain behavior only. It must not import Swi
 - **Key methods:** `Shogun()`.
 - **Dependencies:** `Opponent`, `Difficulty`.
 
+#### `Emperor.java` — final opponent
+- **Responsibility:** Provide the Emperor opponent's name, health, difficulty, and attack values.
+- **Key fields:** None beyond inherited fields.
+- **Key methods:** `Emperor()`.
+- **Dependencies:** `Opponent`, `Difficulty`.
+
 #### `Move.java` — combat move contract
 - **Responsibility:** Give all player moves a common display and power contract.
 - **Key fields:** `String name`, `int power`.
@@ -93,7 +99,7 @@ This package contains game data and domain behavior only. It must not import Swi
 - **Dependencies:** `Move`.
 
 #### `Debuff.java` — negative temporary effect
-- **Responsibility:** Define a temporary opponent-damage debuff move.
+- **Responsibility:** Define a temporary damage-reduction debuff applied to the enemy on correct answers or the player when it backfires.
 - **Key fields:** Inherited power and `int remainingTurns`.
 - **Key methods:** `Debuff(int magnitude, int remainingTurns)`, `int getMagnitude()`, `int getRemainingTurns()`.
 - **Dependencies:** `Move`.
@@ -155,11 +161,11 @@ This package owns game rules and state transitions. It must not import Swing/AWT
 #### `BattleEngine.java` — battle rules and turn transitions
 - **Responsibility:** Start battles, validate answers, apply moves/opponent attacks, update stats, and expose current battle state.
 - **Key fields:** `ProblemGenerator problemGenerator`, `Player player`, `Opponent opponent`, `MathProblem currentProblem`, `BattleOutcome outcome`.
-- **Key methods:** `BattleEngine(ProblemGenerator problemGenerator)`, `static Opponent createOpponentForLevel(int level)`, `static List<Move> createStandardMoves()`, `MathProblem startBattle(Player player, Opponent opponent)`, level-aware `MathProblem startBattle(Player player, Opponent opponent, int level)`, `MathProblem startPracticeBattle(Player player, Opponent opponent, int level)`, `BattleOutcome submitAnswer(String answer, Move move) throws InvalidAnswerException`, `BattleOutcome endBattleByTimeout()`, `BattleOutcome endBattleByForfeit()`, `MathProblem getCurrentProblem()`, `Player getPlayer()`, `Opponent getOpponent()`, `BattleOutcome getOutcome()`, `int getTurns()`.
+- **Key methods:** `BattleEngine(ProblemGenerator problemGenerator)`, `static Opponent createOpponentForLevel(int level)`, `static List<Move> createStandardMoves()`, `MathProblem startBattle(Player player, Opponent opponent)`, level-aware `MathProblem startBattle(Player player, Opponent opponent, int level)`, `MathProblem startPracticeBattle(Player player, Opponent opponent, int level)`, `BattleOutcome submitAnswer(String answer, Move move) throws InvalidAnswerException`, `BattleOutcome endBattleByTimeout()`, `BattleOutcome endBattleByForfeit()`, `MathProblem getCurrentProblem()`, `Player getPlayer()`, `Opponent getOpponent()`, `BattleOutcome getOutcome()`, `int getTurns()`, and timed-effect accessors for both fighters.
 - **Dependencies:** `ProblemGenerator` and relevant `model/` classes, including Journey opponent variants and move types.
-- **Contract note:** Malformed text throws `InvalidAnswerException` without consuming a turn. A well-formed wrong answer follows the opponent-attack rule. A correct answer applies the selected move. When time expires, the character with more current HP wins; equal HP returns `DRAW`. Forfeiting always returns `OPPONENT_WON` through `endBattleByForfeit()`. Finished battles reject further submissions with `IllegalStateException`. The battle panel owns the countdown and calls `endBattleByTimeout()` on expiry.
+- **Contract note:** Malformed text throws `InvalidAnswerException` without consuming a turn. A correct answer applies the selected move: Heal, Shield, and Buff target the player; Debuff reduces enemy damage. A wrong Heal, Shield, or Buff applies to the enemy; a wrong Debuff reduces player damage. Wrong support answers and wrong attacks still trigger the opponent counterattack. When time expires, the character with more current HP wins; equal HP returns `DRAW`. Forfeiting always returns `OPPONENT_WON` through `endBattleByForfeit()`. Finished battles reject further submissions with `IllegalStateException`. The battle panel owns the countdown and calls `endBattleByTimeout()` on expiry.
 - **Journey rules:** The level-aware battle start validates the profile's unlock, scales opponent damage by `1.0 + 0.02 * (level - 1)` (1.0x–2.98x), and records a stage victory only for progression battles. Practice uses the selected stage's questions/damage but does not unlock stages.
-- **Journey opponent mapping:** Apprentice at levels 1–25, Ronin at levels 26–60, and Shogun at levels 61–100. Damage uses the mapped opponent's base damage and rounds the scaled result to the nearest integer.
+- **Journey opponent mapping:** Apprentice at levels 1–25, Ronin at levels 26–60, Shogun at levels 61–80, and Emperor at levels 81–100. Damage uses the mapped opponent's base damage and rounds the scaled result to the nearest integer.
 
 ### `com.sumurai.storage`
 
@@ -168,9 +174,10 @@ Storage owns filesystem access. Repository methods report I/O errors; they must 
 #### `UserRepository.java` — account persistence
 - **Responsibility:** Register, authenticate, update, and rank saved profiles in `data/users.txt`.
 - **Key fields:** `Path dataFile`.
-- **Key methods:** `UserRepository(Path dataFile)`, `Optional<UserProfile> authenticate(String username, char[] password) throws IOException`, `UserProfile register(String username, char[] password) throws IOException`, `void save(UserProfile profile) throws IOException`, `List<UserProfile> findLeaderboard(int limit) throws IOException`.
+- **Key methods:** `UserRepository(Path dataFile)`, `Optional<UserProfile> authenticate(String username, char[] password) throws IOException`, `UserProfile register(String username, char[] password) throws IOException`, `UserProfile ensureAdminAccount(String username, char[] password) throws IOException`, `void save(UserProfile profile) throws IOException`, `List<UserProfile> findLeaderboard(int limit) throws IOException`.
 - **Dependencies:** `UserProfile`, `BattleStats`; Java file I/O and password-hashing APIs.
 - **Format compatibility:** Reads existing eight-field account records as stage 1, caps older profile levels at 100, and writes the ninth highest-unlocked-stage field on save.
+- **Demo account:** `Main` optionally calls `ensureAdminAccount("admin", ...)` when `SUMURAI_ADMIN_PASSWORD` is set. The stored account uses the normal PBKDF2 hash format and starts with all 100 Journey stages unlocked.
 
 #### `BattleHistoryRepository.java` — battle-log persistence
 - **Responsibility:** Append completed battle summaries and retrieve a player's recent history from `data/history.txt`.
@@ -210,14 +217,15 @@ Swing components display state and forward user actions; game rules stay in `eng
 #### `BattlePanel.java` — battle presentation and input
 - **Responsibility:** Display question/health/countdown, submit answers through move controls, and resolve timeout by HP; forfeits always award the opponent.
 - **Key fields:** `BattleEngine battleEngine`, question/answer labels and fields, health bars, move controls, Swing `Timer`.
-- **Key methods:** `BattlePanel(BattleEngine engine, Consumer<BattleOutcome> onFinished)`, `BattlePanel(BattleEngine engine, BiConsumer<BattleOutcome, BattleResultMetrics> onFinished, Runnable onMenu)`, `void refreshBattleView()`.
+- **Key methods:** `BattlePanel(BattleEngine engine, Consumer<BattleOutcome> onFinished)`, `BattlePanel(BattleEngine engine, BiConsumer<BattleOutcome, BattleResultMetrics> onFinished, Runnable onMenu)`, `void refreshBattleView()`, `void dispose()`.
 - **Dependencies:** Swing, `BattleEngine`, `MathProblem`, `Move`, `BattleOutcome`.
+- **Lifecycle:** Stop battle and answer timers and dispose arena animations when leaving the battle screen.
 
 #### `BattleArenaPanel.java`, `MathPromptDialog.java`, and `BattleResultMetrics.java`
 - **Responsibility:** Render the battle scene and sprite animations; display math prompts; carry immutable, current-battle results metrics to the results screen.
-- **Key methods:** `BattleArenaPanel(String opponentName)`, `MathPromptDialog.show(Component parent, String prompt)`, `BattleResultMetrics(...)`.
+- **Key methods:** `BattleArenaPanel(String opponentName)`, `void stopAnimations()`, `MathPromptDialog.show(Component parent, String prompt)`, `BattleResultMetrics(...)`.
 - **Dependencies:** Swing, battle model move types.
-- **Animation note:** The player's special attack uses the 81 `ezgif-frame-*.png` images, removes the connected light backdrop, and scales the sequence to the fighter area.
+- **Animation note:** Load each available 9×16 character sheet off the Swing Event Dispatch Thread, scale its frames with nearest-neighbor interpolation, and cache frame icons so animation ticks reuse them. Treat a null opponent animation as no sprite row; advance the opponent idle frames during player-only support moves. Keep the fighters close enough for sprite overlap. Stop the animation timer and release cached sprite references when the arena is disposed.
 
 #### `ResultPanel.java` — completed battle summary
 - **Responsibility:** Present a win, loss, or draw with profile outcome totals and let the player continue or retry.

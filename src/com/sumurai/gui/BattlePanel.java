@@ -7,6 +7,7 @@ import com.sumurai.model.Buff;
 import com.sumurai.model.Debuff;
 import com.sumurai.model.Heal;
 import com.sumurai.model.InvalidAnswerException;
+import com.sumurai.model.MathProblem;
 import com.sumurai.model.Move;
 import com.sumurai.model.Shield;
 
@@ -44,7 +45,6 @@ import java.awt.event.FocusAdapter;
 import java.awt.event.FocusEvent;
 import java.awt.geom.GeneralPath;
 import java.awt.geom.RoundRectangle2D;
-import java.lang.reflect.Method;
 import java.util.List;
 import java.util.Locale;
 import java.util.Objects;
@@ -151,7 +151,7 @@ public final class BattlePanel extends JPanel {
     private boolean finished;
 
     private Move pendingMove;
-    private Object pendingProblem;
+    private MathProblem pendingProblem;
     private long answerRemainingMs;
     private long answerStartedAt;
     private boolean answerWasRunning;
@@ -568,30 +568,23 @@ public final class BattlePanel extends JPanel {
     // Question Flow
     // ------------------------------------------------------------------
 
-    /** Picking a move shows the current problem and starts the answer countdown. */
+    /** Each move click replaces any unanswered problem and restarts its countdown. */
     private void selectMove(Move move) {
         if (finished || move == null) {
             return;
         }
-        if (pendingProblem == null) {
-            Object problem = battleEngine.getCurrentProblem();
-            if (problem == null) {
-                return;
-            }
-            pendingProblem = problem;
-            pendingMove = move;
-            setQuestionText(extractPrompt(problem));
-            answerRemainingMs = ANSWER_SECONDS * 1000L;
-            answerStartedAt = System.nanoTime();
-            answerField.setEnabled(true);
-            answerField.setText("");
-            answerField.setForeground(INK_COLOR);
-            submitButton.setEnabled(true);
-            updateAnswerBar();
-            answerTimer.start();
-        } else {
-            pendingMove = move;
-        }
+        MathProblem problem = battleEngine.requestNewProblem();
+        pendingProblem = problem;
+        pendingMove = move;
+        setQuestionText(problem.getPrompt());
+        answerRemainingMs = ANSWER_SECONDS * 1000L;
+        answerStartedAt = System.nanoTime();
+        answerField.setEnabled(true);
+        answerField.setText("");
+        answerField.setForeground(INK_COLOR);
+        submitButton.setEnabled(true);
+        updateAnswerBar();
+        answerTimer.restart();
         refreshMoveButtons();
         answerField.requestFocusInWindow();
     }
@@ -607,12 +600,7 @@ public final class BattlePanel extends JPanel {
         }
 
         long answerTimeMillis = Math.max(0L, (System.nanoTime() - answerStartedAt) / 1_000_000L);
-        boolean answerWasCorrect = false;
-        try {
-            answerWasCorrect = checkCorrect(pendingProblem, Integer.parseInt(answer));
-        } catch (NumberFormatException exception) {
-            // BattleEngine reports malformed answers without consuming a turn.
-        }
+        boolean answerWasCorrect = pendingProblem.isCorrect(answer);
 
         Move move = pendingMove;
         boolean accepted = submitAnswer(answer, move, answerWasCorrect, answerTimeMillis);
@@ -687,26 +675,6 @@ public final class BattlePanel extends JPanel {
                 seconds <= 2 ? ANSWER_URGENT : ANSWER_YELLOW);
     }
 
-    private String extractPrompt(Object problem) {
-        try {
-            Method m = problem.getClass().getMethod("getPrompt");
-            Object val = m.invoke(problem);
-            return val != null ? val.toString() : problem.toString();
-        } catch (Exception ignored) {
-            return problem.toString();
-        }
-    }
-
-    private boolean checkCorrect(Object problem, int numericAnswer) {
-        try {
-            Method m = problem.getClass().getMethod("isCorrect", int.class);
-            Object val = m.invoke(problem, numericAnswer);
-            return val instanceof Boolean && ((Boolean) val).booleanValue();
-        } catch (Exception ignored) {
-            return false;
-        }
-    }
-
     /** @return true if the engine accepted the answer (a turn was taken or the battle ended). */
     private boolean submitAnswer(String answer, Move move, boolean answerWasCorrect,
                                  long answerTimeMillis) {
@@ -714,12 +682,11 @@ public final class BattlePanel extends JPanel {
             return true;
         }
         try {
-            String promptText = extractPrompt(pendingProblem).replace(" = ?", "");
             BattleOutcome outcome = battleEngine.submitAnswer(answer, move);
             recordAnswer(answerWasCorrect, answerTimeMillis);
             if (answerWasCorrect) {
                 arena.playPlayerMove(move);
-                appendLog("You answered " + promptText + " = " + answer + " in "
+                appendLog("You answered correctly with " + answer + " in "
                         + formatSeconds(answerTimeMillis) + ".");
                 appendLog(move.getName() + " used.");
             } else {
@@ -742,7 +709,7 @@ public final class BattlePanel extends JPanel {
             return true;
         } catch (InvalidAnswerException exception) {
             arena.playPlayerHurt();
-            appendLog("Invalid answer; no turn was taken.");
+            appendLog(exception.getMessage() + " No turn was taken.");
             return false;
         } catch (IllegalStateException exception) {
             BattleOutcome current = battleEngine.getOutcome();

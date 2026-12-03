@@ -6,8 +6,8 @@
 ## Slide 1: Project Introduction
 
 - **Project:** Sumurai, a Java Swing math-combat game.
-- **Problem solved:** Makes arithmetic practice interactive by connecting
-  correct answers to turn-based combat and visible progression.
+- **Problem solved:** Makes arithmetic and number-format practice interactive
+  by connecting correct answers to turn-based combat and visible progression.
 - **Target users:** Students practicing arithmetic and instructors introducing
   object-oriented design.
 - **Core loop:** Choose a move, solve a generated question, see the combat
@@ -16,6 +16,8 @@
 - All five fighters use 9×16 sheets of 160px frames, nearest-neighbor scaled
   to 240px in the arena and cached for reuse during animation.
 - Fighters stand close enough for their sprite frames to overlap.
+- Clicking a move always shows a fresh problem. Clicking again replaces an
+  unanswered prompt without consuming a turn.
 - **Source tour:** `src/com/sumurai/Main.java`,
   `src/com/sumurai/gui/GameWindow.java`.
 
@@ -76,11 +78,16 @@ public final class Apprentice extends Opponent {
 
 ## Slide 4: Abstraction
 
-- `ProblemGenerator` exposes `generate` and `generateForLevel`; callers do not
-  need to manage random operands or exact-division rules.
+- `ProblemGenerator` exposes `generate` and `generateForLevel`; it selects
+  addition, subtraction, multiplication, division, comparison, fraction
+  simplification, or fraction/decimal conversion questions.
+- Operands follow difficulty or Journey-stage bounds. Multiplication results
+  never exceed 99, and division and fraction-to-decimal questions are exact.
+- Prompts use compact forms such as `Compare 13 __ 9`, `Simplify 18/9`, and
+  `Convert 1.5 to fraction`.
 - `BattleEngine` exposes battle operations such as `startBattle`,
-  `submitAnswer`, and `endBattleByTimeout`; the Swing screens do not calculate
-  battle damage.
+  `requestNewProblem`, `submitAnswer`, and `endBattleByTimeout`; the Swing
+  screens do not calculate battle damage.
 - `UserRepository` and `BattleHistoryRepository` provide persistence methods
   while hiding text-file parsing and writes.
 - `BattlePanel` handles presentation and input, delegating combat decisions to
@@ -99,6 +106,10 @@ a correct answer. On a wrong support answer, Heal, Shield, and Buff backfire to
 the opponent, while Debuff weakens the player's outgoing attacks; the opponent
 still counterattacks. Wrong Basic and Special Attacks retain the
 counterattack-only behavior.
+`MathProblem.validateAnswer` checks the format for the current question before
+the engine increments the turn. Answers may be whole numbers, `<`, `>`, `=`,
+reduced fractions, or decimals. A well-formed wrong answer consumes a turn;
+malformed input does not.
 
 **Code:** `src/com/sumurai/engine/ProblemGenerator.java`,
 `src/com/sumurai/engine/BattleEngine.java`,
@@ -134,6 +145,8 @@ these imported Java package families:
 
 - `java.awt`, `java.awt.event`, `java.awt.image` — Swing layouts, drawing, and
   input events
+- `java.math` — exact decimal and fraction calculations for generated
+  conversion questions
 - `javax.swing`, `javax.swing.table`, `javax.imageio` — UI controls, tables,
   timers, dialogs, and image loading
 - `java.io`, `java.net`, `java.nio.charset`, `java.nio.file` — resource access
@@ -176,7 +189,9 @@ build is required.
 ### Happy Case: Correct answer and winning move
 
 1. Choose **PLAY AS GUEST**, then start unlocked Journey stage 1.
-2. Select **Special Attack** and solve the displayed equation correctly.
+2. Select **Special Attack** and answer the displayed question in its requested
+   format. Optionally click another move first to show the unanswered prompt
+   being replaced without taking a turn.
 3. Repeat with correct answers until the Apprentice is defeated (70 HP; each
    Special Attack deals 22 damage).
 4. Show the victory result and return to the Journey.
@@ -199,16 +214,16 @@ produces a draw; forfeiting still awards the battle to the opponent.
 ### Edge Case: Malformed answer
 
 1. Start a battle and select **Basic Attack**.
-2. Enter `not-a-number` in the math prompt.
+2. Enter an answer that does not match the displayed format (for example,
+   `not-a-number`).
 
-**Expected:** The UI reports “Enter a whole-number answer.” The invalid input
-does not consume a turn, change health, or count as a measured answer.
+**Expected:** The battle log explains the required format. Invalid input does
+not consume a turn, change health, or count as a measured answer.
 
 ### Worst Case: Repeated incorrect answers
 
 1. Restart at Journey stage 1 with the guest profile.
-2. For each prompt, calculate the result and enter a different whole number
-   (for example, the correct answer plus one).
+2. For each prompt, enter a valid but incorrect answer in the requested format.
 3. Continue until the player reaches zero health.
 
 **Expected:** Each valid but incorrect answer gives the Apprentice a turn.

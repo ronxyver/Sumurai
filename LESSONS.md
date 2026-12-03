@@ -3,10 +3,43 @@
 This guide describes the code currently in the repository. The latest update
 integrates generated sprite sheets for all fighters, moves them closer together
 in the battle arena, and adds Emperor as the final Journey opponent.
-Earlier GUI updates centralized Swing styling in `ThemeManager`, revised the
-battle-screen layout, let players drag the Journey path from stage labels,
-added a dedicated battle-history screen, and replaced battle-menu move pictures
-with text labels.
+As well as added fresh questions on every move click, concise prompts, eight
+playable question types, format-aware answer validation, and a two-digit maximum
+multiplication answer. Earlier GUI updates centralized Swing styling in
+`ThemeManager`, revised the battle-screen layout, let players drag the Journey
+path from stage labels, added a dedicated battle-history screen, and 
+replacedbattle-menu move pictures with text labels.
+
+
+## Latest Update: Scaled Problems and Move Refresh
+
+`ProblemGenerator` now selects evenly among addition, subtraction,
+multiplication, division, numerical comparison, fraction simplification,
+fraction-to-decimal, and decimal-to-fraction questions. Difficulty-based
+questions use the selected difficulty's maximum operand; Journey questions use
+`level * 10`, up to the 1000 operand limit at stage 100.
+
+Multiplication selects operands whose product is at most 99, regardless of
+difficulty or stage. Division remains exact. Fraction-to-decimal generation
+uses denominators that produce terminating decimals, and decimal-to-fraction
+questions use tenths or hundredths when permitted by the current operand
+maximum. Fraction simplification prompts are generated from a fraction with a
+common factor.
+
+`ProblemType` identifies each question category. `MathProblem` owns the prompt,
+expected answer, and format validation: comparisons accept `<`, `>`, or `=`;
+fraction answers must use reduced `numerator/denominator`; decimal answers are
+compared numerically, so trailing zeroes are accepted. `BattleEngine` validates
+the answer before incrementing the turn, preserving the rule that malformed
+input consumes no turn.
+
+The battle UI calls `BattleEngine.requestNewProblem()` on every move click.
+The engine replaces the unanswered problem and resets its answer-time
+measurement; the panel clears the previous text and restarts the answer
+countdown. Replacing an unanswered question does not increment turns, record
+an answer, or apply damage. Prompts stay short to fit the question area:
+`Compare 13 __ 9`, `Simplify 18/9`, `Convert 6/4 to decimal`, and
+`Convert 1.5 to fraction`.
 
 ## Latest GUI Update: Generated Character Sprite Sheets
 
@@ -166,7 +199,8 @@ state.
 
 ### Abstraction and responsibility boundaries
 
-- `ProblemGenerator` hides how random operands and exact divisions are chosen.
+- `ProblemGenerator` hides question selection, operand bounds, and exact
+  division/decimal-conversion generation.
 - `BattleEngine` hides combat state transitions, damage, buffs, debuffs, and
   progression rewards.
 - `UserRepository` and `BattleHistoryRepository` hide file formats and report
@@ -206,16 +240,22 @@ that the move classes override `execute()`.
 ### Resolving an answer
 
 `BattleEngine.submitAnswer` first checks that a battle is active and that the
-move is supported. It parses the answer as an integer before incrementing the
-turn count:
+move is supported. It asks the current `MathProblem` to validate the answer
+format before incrementing the turn count:
 
 - **Malformed text** (for example, `not-a-number`) throws
   `InvalidAnswerException`; no turn or answer metric is consumed.
+  The valid format depends on the prompt: a whole number, a
+  comparison symbol, a reduced fraction, or a decimal.
 - **A whole-number wrong answer** is valid input: the engine records the
   answer and increments the turn. Wrong support effects backfire and the
   opponent attacks.
 - **A correct answer** records the answer and calls `applyMove` for the
   selected action.
+
+`MathProblem.isCorrect(String)` handles the accepted answer shape. Fraction
+answers must be reduced; decimal answers are compared using `BigDecimal`, so
+equivalent forms such as `0.5` and `0.50` are treated as the same value.
 
 After resolving a turn, the engine checks whether either character has been
 defeated. Otherwise, it generates a new question and resets the answer timer.
@@ -285,6 +325,11 @@ valid attempt, so the turn is recorded. Support moves backfire onto the other
 fighter and the opponent counterattacks; incorrect Basic and Special Attacks
 keep the existing counterattack rule.
 
+The current problem validates the submitted text before the engine increments
+the turn. Text in the wrong format throws `InvalidAnswerException` and does
+not consume the turn. A correctly formatted but incorrect answer is a valid
+attempt, so the turn is recorded and the opponent attacks.
+
 ### 4. Why does the path add drag listeners to stage labels?
 
 Mouse events go to the component directly under the pointer; a parent panel
@@ -298,6 +343,12 @@ changing which control selects a stage.
 defaults through `UIManager`, so standard Swing controls use the same palette.
 Custom-painted components can still request the same values directly. It does
 not move screen layout or game rules out of their owning classes.
+
+### 6. Does clicking another move consume or resolve the unanswered problem?
+
+No. Each click requests a new problem and replaces the prompt. The engine does
+not increment the turn or record an answer until a well-formed answer is
+submitted.
 
 ## Checks to Run Before Presenting
 

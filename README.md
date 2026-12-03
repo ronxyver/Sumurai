@@ -3,8 +3,8 @@
 **Master arithmetic. Defeat opponents. Become a ronin legend.**
 
 Sumurai is a Java Swing math-combat game. Players solve generated arithmetic
-questions to use combat moves, survive timed battles, and progress through a
-100-stage Journey.
+and number-format questions to use combat moves, survive timed battles, and
+progress through a 100-stage Journey.
 
 ---
 
@@ -13,7 +13,12 @@ questions to use combat moves, survive timed battles, and progress through a
 - Guest play and account registration/login with salted PBKDF2 password hashes
 - Optional local `admin` demo account with all 100 Journey stages unlocked;
   its password is supplied at startup and stored only as a salted PBKDF2 hash
-- Addition, subtraction, multiplication, and exact-division questions
+- Addition, subtraction, multiplication, exact division, numerical comparison,
+  fraction simplification, and fraction/decimal conversion questions
+- Multiplication answers are capped at 99; operands scale with difficulty or
+  Journey stage, and division questions remain exact
+- Every move click generates a fresh problem; replacing an unanswered question
+  does not consume a turn
 - Journey progression with locked stages and level-scaled questions/opponents
 - A winding 100-stage path that focuses the latest unlocked stage and supports
   scrolling or dragging from stage nodes and labels
@@ -206,7 +211,8 @@ public static List<Move> createStandardMoves() {
 ### 💡 Abstraction
 
 [`ProblemGenerator`](src/com/sumurai/engine/ProblemGenerator.java)
-hides arithmetic-question generation; [`BattleEngine`](src/com/sumurai/engine/BattleEngine.java)
+hides question-type selection, operand generation, and answer-format rules;
+[`BattleEngine`](src/com/sumurai/engine/BattleEngine.java)
 owns combat rules and turn transitions. `UserRepository` and
 [`BattleHistoryRepository`](src/com/sumurai/storage/BattleHistoryRepository.java)
 hide persistence behind explicit methods. Swing panels handle display and
@@ -263,8 +269,13 @@ public MathProblem generate(Difficulty difficulty) {
 }
 ```
 
-The caller requests a problem at a difficulty level; the generator handles
-choosing the operation and operands internally.
+The caller requests a difficulty-based or level-scaled problem. The generator
+selects uniformly from eight problem types, keeps multiplication answers at
+99 or below, and creates exact divisions and terminating decimal conversions.
+Every problem validates its own answer format before the engine consumes a
+turn. Prompts stay compact, such as `Compare 13 __ 9`, `Simplify 18/9`, and
+`Convert 1.5 to fraction`. Clicking a move requests a fresh problem, replacing
+any unanswered one without recording a turn.
 
 ---
 
@@ -291,7 +302,7 @@ Sumurai/
 │   ├── engine/              # BattleEngine, ProblemGenerator
 │   ├── gui/                 # Swing screens, history, arena, dialogs, theme
 │   ├── leaderboard/         # Leaderboard categories, entries, service
-│   ├── model/               # Characters, moves, profiles, stats, math values
+│   ├── model/               # Characters, moves, profiles, stats, problem types
 │   └── storage/             # UserRepository, BattleHistoryRepository
 ├── CLAUDE.md
 ├── LESSONS.md
@@ -395,12 +406,29 @@ classDiagram
         +getAverageTime()
     }
     class MathProblem {
+        -ProblemType problemType
         -int leftOperand
         -int rightOperand
         -OperationType operation
         -int correctAnswer
+        -String prompt
+        -String correctTextAnswer
+        +getProblemType()
         +getPrompt()
         +isCorrect(int)
+        +isCorrect(String)
+        +validateAnswer(String)
+    }
+    class ProblemType {
+        <<enumeration>>
+        ADDITION
+        SUBTRACTION
+        MULTIPLICATION
+        DIVISION
+        NUMERICAL_COMPARISON
+        FRACTION_SIMPLIFICATION
+        FRACTION_TO_DECIMAL
+        DECIMAL_TO_FRACTION
     }
     class OperationType {
         <<enumeration>>
@@ -430,6 +458,7 @@ classDiagram
     }
     UserProfile o-- BattleStats
     MathProblem --> OperationType
+    MathProblem --> ProblemType
 
     class ProblemGenerator {
         -Random random
@@ -445,6 +474,7 @@ classDiagram
         -int turns
         -int battleLevel
         +startBattle(Player, Opponent)
+        +requestNewProblem()
         +submitAnswer(String, Move)
         +endBattleByTimeout()
         +endBattleByForfeit()

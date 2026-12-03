@@ -89,6 +89,14 @@ public final class BattleEngine {
         return startBattle(player, opponent, level, false, true);
     }
 
+    /** Replaces the unanswered problem without consuming a turn or recording an answer. */
+    public MathProblem requestNewProblem() {
+        ensureBattleActive();
+        currentProblem = generateNextProblem();
+        problemStartedAtNanos = System.nanoTime();
+        return currentProblem;
+    }
+
     private MathProblem startBattle(Player player, Opponent opponent, int level,
                                     boolean progressionBattle, boolean levelScaledQuestions) {
         if (level < 1 || level > UserProfile.MAX_JOURNEY_STAGE) {
@@ -123,15 +131,14 @@ public final class BattleEngine {
         ensureBattleActive();
         Objects.requireNonNull(move, "move");
         validateMove(move);
-        final int numericAnswer;
         try {
-            numericAnswer = Integer.parseInt(answer == null ? "" : answer.trim());
-        } catch (NumberFormatException exception) {
-            throw new InvalidAnswerException("Enter a whole-number answer.", exception);
+            currentProblem.validateAnswer(answer);
+        } catch (IllegalArgumentException exception) {
+            throw new InvalidAnswerException(exception.getMessage(), exception);
         }
 
         turns++;
-        boolean correct = currentProblem.isCorrect(numericAnswer);
+        boolean correct = currentProblem.isCorrect(answer);
         long answerTimeMillis = Math.max(1,
                 (System.nanoTime() - problemStartedAtNanos) / 1_000_000L);
         player.getProfile().getStats().recordAnswer(correct, answerTimeMillis);

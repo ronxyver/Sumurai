@@ -8,13 +8,17 @@ Sumurai is a Java Swing math-combat game. This file and [`docs/project-blueprint
 
 **Tagline:** Master arithmetic. Defeat opponents. Become a ronin legend.
 
-Sumurai is a Java Swing math-combat game that combines timed arithmetic challenges with turn-based combat. Players solve generated addition, subtraction, multiplication, and division problems to activate attacks or support moves.
+Sumurai is a Java Swing math-combat game that combines timed math challenges with turn-based combat. Players answer generated arithmetic, comparison, and fraction/decimal problems to activate attacks or support moves.
 
 ## Project Features
 
 - Secure account registration and login with PBKDF2 password hashing
 - Guest and authenticated player modes
-- 100-stage Journey with level-scaled arithmetic questions
+- 100-stage Journey with level-scaled problems
+- Addition, subtraction, multiplication, exact division, numerical comparison,
+  fraction simplification, and fraction/decimal conversion questions
+- Multiplication answers are capped at 99; every move click replaces an
+  unanswered prompt without consuming a turn
 - Apprentice, Ronin, and Shogun opponents
 - Basic attacks, special attacks, healing, shields, buffs, and debuffs
 - Timed battles with health, shield, and battle-result displays
@@ -50,6 +54,8 @@ classDiagram
     BattleEngine o-- Opponent
     Player o-- UserProfile
     BattleEngine ..> Move
+    BattleEngine --> MathProblem
+    MathProblem --> ProblemType
 ```
 
 ## Package structure
@@ -58,7 +64,7 @@ classDiagram
 src/com/sumurai/
 ├── Main.java
 ├── model/       # GameCharacter, Player, Opponent + variants, abstract Move + moves,
-│                # Buff, Debuff, MathProblem, OperationType, Difficulty,
+│                # Buff, Debuff, MathProblem, ProblemType, OperationType, Difficulty,
 │                # BattleOutcome, BattleStats, UserProfile, InvalidAnswerException
 ├── engine/      # BattleEngine, ProblemGenerator
 ├── storage/     # UserRepository, BattleHistoryRepository
@@ -85,6 +91,7 @@ Use the full signatures and responsibilities in `docs/project-blueprint.md`. Do 
 
 - `ProblemGenerator.generate(Difficulty): MathProblem`
 - `BattleEngine.startBattle(Player, Opponent): MathProblem`
+- `BattleEngine.requestNewProblem(): MathProblem`
 - `BattleEngine.submitAnswer(String, Move): BattleOutcome throws InvalidAnswerException`
 - `BattleEngine.endBattleByTimeout(): BattleOutcome`
 - `BattleEngine.getCurrentProblem(): MathProblem`
@@ -96,6 +103,10 @@ Use the full signatures and responsibilities in `docs/project-blueprint.md`. Do 
 - `BattleHistoryRepository.appendResult(String, BattleOutcome, int, Instant): void throws IOException`
 
 A malformed answer raises `InvalidAnswerException` without consuming a turn. A well-formed incorrect answer triggers the opponent-attack rule; a correct answer applies the selected move. Finished battles reject further submissions with `IllegalStateException`.
+
+Each move click requests a fresh problem. Replacing an unanswered question
+resets its answer timer without consuming a turn, recording an answer, or
+applying damage.
 
 ## Style and collaboration
 

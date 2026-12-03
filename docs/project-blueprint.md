@@ -105,9 +105,16 @@ This package contains game data and domain behavior only. It must not import Swi
 - **Dependencies:** `Move`.
 
 #### `MathProblem.java` — generated question data
-- **Responsibility:** Store one arithmetic question and check a submitted numeric answer.
-- **Key fields:** `int leftOperand`, `int rightOperand`, `OperationType operation`, `int correctAnswer`.
-- **Key methods:** `MathProblem(int leftOperand, int rightOperand, OperationType operation)`, `String getPrompt()`, `boolean isCorrect(int answer)`, `int getCorrectAnswer()` (engine use only; do not reveal it in the UI).
+- **Responsibility:** Store one generated question, format its prompt, validate answer syntax, and check its answer.
+- **Prompt formats:** Comparisons use `Compare 13 __ 9`; simplification uses `Simplify 18/9`; conversions use forms such as `Convert 6/4 to decimal` and `Convert 1.5 to fraction`.
+- **Key fields:** `ProblemType problemType`, arithmetic operands and `OperationType` when applicable, plus the private expected answer.
+- **Key methods:** `MathProblem(int leftOperand, int rightOperand, OperationType operation)`, `String getPrompt()`, `boolean isCorrect(int answer)` for arithmetic, `boolean isCorrect(String answer)`, `void validateAnswer(String answer)`, and `int getCorrectAnswer()` for arithmetic problems (engine use only; do not reveal it in the UI).
+- **Dependencies:** `OperationType`, `ProblemType`.
+
+#### `ProblemType.java` — generated question categories
+- **Responsibility:** Identify addition, subtraction, multiplication, division, numerical comparison, fraction simplification, fraction-to-decimal, and decimal-to-fraction problems.
+- **Key fields:** Enum values for the eight generated question types.
+- **Key methods:** `static ProblemType fromOperation(OperationType operation)`, `boolean isArithmetic()`.
 - **Dependencies:** `OperationType`.
 
 #### `OperationType.java` — arithmetic operation enum
@@ -151,19 +158,20 @@ This package contains game data and domain behavior only. It must not import Swi
 
 This package owns game rules and state transitions. It must not import Swing/AWT or perform file I/O.
 
-#### `ProblemGenerator.java` — arithmetic question generation
-- **Responsibility:** Generate valid questions within a requested difficulty's bounds or a Journey stage's operand range.
+#### `ProblemGenerator.java` — math question generation
+- **Responsibility:** Generate all supported question types within a requested difficulty's bounds or a Journey stage's operand range.
 - **Key fields:** `Random random`.
 - **Key methods:** `ProblemGenerator()`, `ProblemGenerator(Random random)`, `MathProblem generate(Difficulty difficulty)`, `MathProblem generateForLevel(int level)`.
-- **Dependencies:** `Difficulty`, `MathProblem`, `OperationType`.
-- **Journey scaling:** Each operand is capped at `level * 10` through level 100 (maximum 1000); division questions remain exact.
+- **Dependencies:** `Difficulty`, `MathProblem`, `OperationType`, `ProblemType`.
+- **Scaling:** Difficulty questions use the difficulty maximum; Journey questions use `level * 10` through level 100 (maximum 1000). Multiplication products are capped at 99 across both paths; divisions are exact and fraction-to-decimal denominators terminate.
 
 #### `BattleEngine.java` — battle rules and turn transitions
 - **Responsibility:** Start battles, validate answers, apply moves/opponent attacks, update stats, and expose current battle state.
 - **Key fields:** `ProblemGenerator problemGenerator`, `Player player`, `Opponent opponent`, `MathProblem currentProblem`, `BattleOutcome outcome`.
-- **Key methods:** `BattleEngine(ProblemGenerator problemGenerator)`, `static Opponent createOpponentForLevel(int level)`, `static List<Move> createStandardMoves()`, `MathProblem startBattle(Player player, Opponent opponent)`, level-aware `MathProblem startBattle(Player player, Opponent opponent, int level)`, `MathProblem startPracticeBattle(Player player, Opponent opponent, int level)`, `BattleOutcome submitAnswer(String answer, Move move) throws InvalidAnswerException`, `BattleOutcome endBattleByTimeout()`, `BattleOutcome endBattleByForfeit()`, `MathProblem getCurrentProblem()`, `Player getPlayer()`, `Opponent getOpponent()`, `BattleOutcome getOutcome()`, `int getTurns()`, and timed-effect accessors for both fighters.
+- **Key methods:** `BattleEngine(ProblemGenerator problemGenerator)`, `static Opponent createOpponentForLevel(int level)`, `static List<Move> createStandardMoves()`, `MathProblem startBattle(Player player, Opponent opponent)`, level-aware `MathProblem startBattle(Player player, Opponent opponent, int level)`, `MathProblem startPracticeBattle(Player player, Opponent opponent, int level)`, `MathProblem requestNewProblem()`, `BattleOutcome submitAnswer(String answer, Move move) throws InvalidAnswerException`, `BattleOutcome endBattleByTimeout()`, `BattleOutcome endBattleByForfeit()`, `MathProblem getCurrentProblem()`, `Player getPlayer()`, `Opponent getOpponent()`, `BattleOutcome getOutcome()`, `int getTurns()`, and timed-effect accessors for both fighters.
 - **Dependencies:** `ProblemGenerator` and relevant `model/` classes, including Journey opponent variants and move types.
-- **Contract note:** Malformed text throws `InvalidAnswerException` without consuming a turn. A correct answer applies the selected move: Heal, Shield, and Buff target the player; Debuff reduces enemy damage. A wrong Heal, Shield, or Buff applies to the enemy; a wrong Debuff reduces player damage. Wrong support answers and wrong attacks still trigger the opponent counterattack. When time expires, the character with more current HP wins; equal HP returns `DRAW`. Forfeiting always returns `OPPONENT_WON` through `endBattleByForfeit()`. Finished battles reject further submissions with `IllegalStateException`. The battle panel owns the countdown and calls `endBattleByTimeout()` on expiry.
+- **Contract note:** Malformed text throws `InvalidAnswerException` without consuming a turn. A well-formed wrong answer follows the opponent-attack rule. A correct answer applies the selected move: Heal, Shield, and Buff target the player; Debuff reduces enemy damage. A wrong Heal, Shield, or Buff applies to the enemy; a wrong Debuff reduces player damage. Wrong support answers and wrong attacks still trigger the opponent counterattack. When time expires, the character with more current HP wins; equal HP returns `DRAW`. Forfeiting always returns `OPPONENT_WON` through `endBattleByForfeit()`. Finished battles reject further submissions with `IllegalStateException`. The battle panel owns the countdown and calls `endBattleByTimeout()` on expiry.
+- **Question refresh:** Every move click calls `requestNewProblem()`. It replaces the unanswered problem and resets answer-time measurement without consuming a turn, recording an answer, or applying damage.
 - **Journey rules:** The level-aware battle start validates the profile's unlock, scales opponent damage by `1.0 + 0.02 * (level - 1)` (1.0x–2.98x), and records a stage victory only for progression battles. Practice uses the selected stage's questions/damage but does not unlock stages.
 - **Journey opponent mapping:** Apprentice at levels 1–25, Ronin at levels 26–60, Shogun at levels 61–80, and Emperor at levels 81–100. Damage uses the mapped opponent's base damage and rounds the scaled result to the nearest integer.
 
@@ -266,7 +274,7 @@ If a contract needs to change, open a small PR or agree on the signature first; 
 ### 2. Day-1 contract-first setup
 
 1. Agree on the package tree, Java version, build command, and the contracts in this document. Keep data types and method names stable after sign-off.
-2. The core/logic owner creates compile-ready model/engine skeletons first: constructors, enums, fields, getters, and the public signatures for `ProblemGenerator.generate`, `BattleEngine.startBattle`, `BattleEngine.submitAnswer`, and current-state getters. Bodies can be explicit `UnsupportedOperationException` stubs temporarily, but must be replaced before playable integration.
+2. The core/logic owner creates compile-ready model/engine skeletons first: constructors, enums, fields, getters, and the public signatures for `ProblemGenerator.generate`, `BattleEngine.startBattle`, `BattleEngine.requestNewProblem`, `BattleEngine.submitAnswer`, and current-state getters. Bodies can be explicit `UnsupportedOperationException` stubs temporarily, but must be replaced before playable integration.
 3. In the same first integration, the storage owner creates repository signatures: `authenticate`, `register`, `save`, `findLeaderboard`, `appendResult`, and `findRecent`, with explicit `IOException` handling in callers.
 4. The UI owner creates constructor-only panels and navigation against those signatures. `Main` must be able to construct the repositories and launch `GameWindow`, even before real gameplay exists.
 5. Merge a compile-only skeleton PR from each owner. Run a clean compile before feature work; after that, each member can implement their owned files in parallel.
@@ -310,7 +318,7 @@ Scope and safety:
 - Keep Swing UI work on the Event Dispatch Thread and move blocking repository operations off it.
 
 Contracts:
-- Use the exact class inventory and method contracts in docs/project-blueprint.md and CLAUDE.md. In particular, preserve ProblemGenerator.generate(Difficulty), BattleEngine.startBattle(Player, Opponent), and BattleEngine.submitAnswer(String, Move) throws InvalidAnswerException and its stated turn behavior.
+- Use the exact class inventory and method contracts in docs/project-blueprint.md and CLAUDE.md. In particular, preserve ProblemGenerator.generate(Difficulty), BattleEngine.startBattle(Player, Opponent), BattleEngine.requestNewProblem(), and BattleEngine.submitAnswer(String, Move) throws InvalidAnswerException and its stated turn behavior.
 - Preserve package names under com.sumurai. Do not rename or remove public APIs without approval.
 
 Workflow:

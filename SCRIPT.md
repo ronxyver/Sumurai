@@ -45,12 +45,17 @@ validation through the abstract `Move` class.”
 ### Abstraction — Slide 4
 
 [ACTION / SCREEN CUE: Switch to Slide 4. Point to
-`ProblemGenerator.generateForLevel` and `BattleEngine.submitAnswer`.]
+`ProblemGenerator.generateForLevel`, `BattleEngine.requestNewProblem`, and
+`BattleEngine.submitAnswer`.]
 
-“The UI does not need to know how random questions are built or how a turn is
-resolved. `ProblemGenerator` creates questions, and `BattleEngine` owns the
-combat rules. The repositories hide file persistence behind methods such as
-`register` and `appendResult`. Each class has a clear responsibility.”
+“The UI does not need to know how questions are generated or how a turn is
+resolved. `ProblemGenerator` creates eight kinds of questions, including
+fraction conversions. `MathProblem` checks the answer format, and
+`BattleEngine` owns the combat rules. Multiplication answers are capped at 99,
+and invalid input does not consume a turn. Every move click generates a fresh
+prompt; an unanswered prompt is replaced without using a turn. Prompts stay
+compact, such as a comparison with a blank between 13 and 9 or a conversion
+prompt asking to convert 1.5 to a fraction.”
 
 ### Polymorphism — Slide 5
 
@@ -67,10 +72,11 @@ dispatches by the concrete move type; in this version that is done with
 
 [ACTION / SCREEN CUE: Switch to Slide 6.]
 
-“We use JDK 25, including Swing for the interface, Java file APIs for local
-saves, and the built-in cryptography APIs for PBKDF2 password hashing. We have
-no third-party Java dependencies, so there is no Maven or Gradle setup. The
-project can be compiled with `javac` and run with `java`.”
+“We use JDK 25, including Swing for the interface, `java.math` for exact
+fraction and decimal conversions, Java file APIs for local saves, and the
+built-in cryptography APIs for PBKDF2 password hashing. We have no third-party
+Java dependencies, so there is no Maven or Gradle setup. The project can be
+compiled with `javac` and run with `java`.”
 
 ## Live Demo — Slide 7
 
@@ -106,7 +112,8 @@ counterattacks; a wrong attack keeps the existing counterattack rule. The
 fighters overlap to make the encounter feel closer. The result screen records
 the victory, awards experience, and unlocks the next Journey stage. The arena's
 timers stop when the result appears, so hidden battle screens don't keep
-animating. Emperor battles appear in the final 20 Journey stages.”
+animating. Emperor battles appear in the final 20 Journey stages. Clicking a
+move again before answering replaces the question but does not take a turn.”
 
 [ACTION / SCREEN CUE: Return to the Journey and demonstrate scrolling by
 dragging from a stage label as well as a node.]
@@ -117,15 +124,16 @@ navigated with the mouse wheel or by dragging either a stage node or its label.�
 ### Edge Case
 
 [ACTION / SCREEN CUE: Start or replay a battle, choose **Basic Attack**, and
-enter `not-a-number` in the prompt.]
+enter an answer that does not match the displayed format.]
 
-“This input is not a whole number. The game shows a validation message, and the
-battle engine rejects it without consuming a turn.”
+“This input does not match the question's answer format. The battle log gives
+the expected format, and the engine rejects it without consuming a turn.”
 
 ### Worst Case
 
 [ACTION / SCREEN CUE: Restart at stage 1. For each prompt, deliberately submit
-a wrong whole-number result until the defeat screen appears.]
+a valid but incorrect answer in the requested format until the defeat screen
+appears.]
 
 “A valid but incorrect answer makes support moves backfire, and the opponent
 still attacks. At stage 1, the Apprentice deals 7 damage against 100 player

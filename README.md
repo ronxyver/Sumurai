@@ -24,10 +24,11 @@ progress through a 100-stage Journey.
   scrolling or dragging from stage nodes and labels
 - Apprentice, Ronin, Shogun, and Emperor opponents
 - Basic Attack, Special Attack, Shield, Heal, Buff, and Debuff moves
-- Correct support skills affect the player, except Debuff which weakens the
-  enemy; incorrect support skills backfire to the opposite fighter while the
-  enemy still takes its counterattack. Wrong attacks retain the enemy
-  counterattack rule.
+- Opponents randomly use Basic Attack, Special Attack, Heal, Shield, or Debuff;
+  their first action comes after 3 seconds, then every 10 seconds at stage 1
+  down to every 5 seconds at stage 100
+- Incorrect answers do not trigger immediate counterattacks; incorrect support
+  moves still backfire, while opponents act independently on their timer
 - Timed battles with health, shield, answer, result, and battle-log displays
 - Battle and animation timers stop when leaving the arena, preventing old
   screens from continuing background work
@@ -47,6 +48,24 @@ progress through a 100-stage Journey.
 - A centralized parchment, crimson, gold, and navy theme for panels and Swing controls
 
 ---
+
+## Battle Timing and Opponent Stats
+
+Every battle lasts 60 seconds, and the player starts with 100 HP. Journey
+opponent HP is constant within each opponent's stage range:
+
+| Journey stages | Opponent | HP |
+| --- | --- | ---: |
+| 1–25 | Apprentice | 70 |
+| 26–60 | Ronin | 90 |
+| 61–80 | Shogun | 120 |
+| 81–100 | Emperor | 150 |
+
+Opponent action intervals scale linearly from 10 seconds at stage 1 to 5
+seconds at stage 100. The first random action always occurs 3 seconds after
+battle entry. The opponent's move pool uses the player's Basic Attack (12),
+Special Attack (22), Heal (18), Shield (15), and Debuff (4 damage reduction for
+3 player attacks), but excludes Buff.
 
 ## 🧠 OOP Principles Applied
 
@@ -639,8 +658,10 @@ compile without launching it, run **Terminal → Run Task → Sumurai: compile**
 
 Launching the program opens the Sumurai login screen. Choose **PLAY AS GUEST**
 to reach the Journey without preparing an account. A correct answer applies
-the selected move; an incorrect answer lets the opponent attack. Winning a
-Journey stage awards experience and unlocks the next stage.
+the selected move; an incorrect answer does not trigger an immediate
+counterattack (incorrect support moves can still backfire). Opponent moves run
+independently on a level-scaled timer. Winning a Journey stage awards
+experience and unlocks the next stage.
 If the timer expires, the character with more remaining HP wins; equal HP
 results in a draw. Forfeiting still counts as an opponent victory.
 

@@ -107,8 +107,10 @@ return to idle after their 16-frame action. Four 22-point Special Attacks are
 enough to defeat the 70-HP Apprentice. Shield, Heal, Buff, and Debuff also play
 their dedicated animations while the opponent's idle loop continues. Correct
 support moves help the player, except Debuff which weakens the opponent. A
-wrong support answer backfires onto the opposite fighter, then the opponent
-counterattacks; a wrong attack keeps the existing counterattack rule. The
+wrong support answer still backfires, but an incorrect answer does not trigger
+an immediate counterattack. The opponent independently chooses Basic Attack,
+Special Attack, Heal, Shield, or Debuff after a 3-second opening delay; its
+interval scales from 10 seconds at stage 1 to 5 seconds at stage 100. The
 fighters overlap to make the encounter feel closer. The result screen records
 the victory, awards experience, and unlocks the next Journey stage. The arena's
 timers stop when the result appears, so hidden battle screens don't keep
@@ -129,16 +131,16 @@ enter an answer that does not match the displayed format.]
 “This input does not match the question's answer format. The battle log gives
 the expected format, and the engine rejects it without consuming a turn.”
 
-### Worst Case
+### Timed Opponent Move
 
-[ACTION / SCREEN CUE: Restart at stage 1. For each prompt, deliberately submit
-a valid but incorrect answer in the requested format until the defeat screen
-appears.]
+[ACTION / SCREEN CUE: Start stage 1, submit a valid but incorrect answer, then
+wait for the opponent's first move.]
 
-“A valid but incorrect answer makes support moves backfire, and the opponent
-still attacks. At stage 1, the Apprentice deals 7 damage against 100 player
-health, so 15 unsupported mistakes can result in defeat. This demonstrates that
-invalid input and a wrong answer are handled as different cases.”
+“The incorrect answer does not trigger an immediate counterattack. The
+opponent acts independently after the 3-second opening delay, then repeats
+every 10 seconds at this stage. At stage 100, that interval shortens to 5
+seconds. Every battle has a 60-second timer, and Journey opponent HP depends
+on the opponent tier.”
 
 ### Closing
 

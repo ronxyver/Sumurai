@@ -277,6 +277,14 @@ public final class BattleArenaPanel extends JPanel {
         startAnimation("player", "hurt", "attack");
     }
 
+    public void playOpponentMove(Move move) {
+        Objects.requireNonNull(move, "move");
+        boolean playerShouldBeHurt =
+                move instanceof BasicAttack || move instanceof SpecialAttack;
+        startAnimation("player", playerShouldBeHurt ? "hurt" : "idle",
+                animationFor(move));
+    }
+
     public void setIdle() {
         if (animationsStopped) {
             return;

@@ -102,10 +102,11 @@ try {
 ```
 
 After parsing, the engine increments the turn and applies the selected move on
-a correct answer. On a wrong support answer, Heal, Shield, and Buff backfire to
-the opponent, while Debuff weakens the player's outgoing attacks; the opponent
-still counterattacks. Wrong Basic and Special Attacks retain the
-counterattack-only behavior.
+a correct answer. Incorrect support answers still backfire, but no incorrect
+answer triggers an immediate counterattack. Opponents independently choose
+Basic Attack, Special Attack, Heal, Shield, or Debuff on a level-scaled timer;
+the first move happens after 3 seconds, then the interval ranges from 10
+seconds at stage 1 to 5 seconds at stage 100.
 `MathProblem.validateAnswer` checks the format for the current question before
 the engine increments the turn. Answers may be whole numbers, `<`, `>`, `=`,
 reduced fractions, or decimals. A well-formed wrong answer consumes a turn;
@@ -201,10 +202,11 @@ player move animation, and shows the Apprentice hurt animation. Character
 sheets play 16 frames per action before returning to idle; the fighters stand
 close enough for a noticeable overlap. Shield, Heal, Buff, and Debuff play their
 own animation while the enemy's idle animation continues. A wrong support answer
-applies that skill's inverse effect to the opposite fighter and the enemy
-counterattacks. Leaving the arena stops its timers before the result screen
-appears. The game records the win, awards 25 experience, and unlocks stage 2 for
-this guest session.
+applies that skill's inverse effect to the opposite fighter, but no wrong answer
+triggers an immediate counterattack. The opponent acts independently on its
+timer. Leaving the arena stops its timers before the result screen appears. The
+game records the win, awards 25 experience, and unlocks stage 2 for this guest
+session.
 
 ### Timeout Rule: Remaining HP Decides
 
@@ -220,15 +222,16 @@ produces a draw; forfeiting still awards the battle to the opponent.
 **Expected:** The battle log explains the required format. Invalid input does
 not consume a turn, change health, or count as a measured answer.
 
-### Worst Case: Repeated incorrect answers
+### Timed Opponent Actions
 
-1. Restart at Journey stage 1 with the guest profile.
-2. For each prompt, enter a valid but incorrect answer in the requested format.
-3. Continue until the player reaches zero health.
+1. Start a Journey battle and submit a valid but incorrect answer.
+2. Observe that the wrong answer itself does not cause an immediate attack.
+3. Wait for the opponent's first random move after 3 seconds.
 
-**Expected:** Each valid but incorrect answer gives the Apprentice a turn.
-At stage 1 the Apprentice deals 7 damage; the 15th incorrect answer defeats a
-100-HP player. The game displays the opponent victory/loss result.
+**Expected:** The battle log records no immediate counterattack for the wrong
+answer. The opponent independently performs one of its five available moves
+after 3 seconds and then follows the stage-scaled interval. The battle lasts
+60 seconds unless a fighter is defeated first.
 
 ### Compile fallback
 

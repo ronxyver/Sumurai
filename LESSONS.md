@@ -1,11 +1,11 @@
 # Sumurai Developer Study Guide
 
 This guide describes the code currently in the repository. The latest update
-integrates generated sprite sheets for all fighters, moves them closer together
-in the battle arena, and adds Emperor as the final Journey opponent.
-As well as added fresh questions on every move click, concise prompts, eight
-playable question types, format-aware answer validation, and a two-digit maximum
-multiplication answer. Earlier GUI updates centralized Swing styling in
+adds timer-driven random opponent moves with level-scaled intervals and removes
+immediate counterattacks for wrong answers. Recent updates also integrated
+generated sprite sheets, added Emperor as the final Journey opponent, and
+introduced fresh questions on every move click, eight question types, and a
+two-digit multiplication-answer cap. Earlier GUI updates centralized Swing styling in
 `ThemeManager`, revised the battle-screen layout, let players drag the Journey
 path from stage labels, added a dedicated battle-history screen, and 
 replacedbattle-menu move pictures with text labels.
@@ -41,6 +41,27 @@ an answer, or apply damage. Prompts stay short to fit the question area:
 `Compare 13 __ 9`, `Simplify 18/9`, `Convert 6/4 to decimal`, and
 `Convert 1.5 to fraction`.
 
+## Latest Battle Update: Timed Opponent Moves
+
+The opponent chooses uniformly from Basic Attack (12), Special Attack (22),
+Heal (18), Shield (15), and Debuff (4 less player attack damage for three
+player attacks); Buff is not in the opponent's move pool. Attacks use these
+same powers at every stage. Heal and Shield affect the opponent, and Debuff
+reduces the player's outgoing attack damage.
+
+`BattlePanel` starts the opponent timer on battle entry. Its first move occurs
+after 3 seconds. `BattleEngine.getOpponentMoveIntervalMillis()` then provides
+a linearly scaled repeat interval: 10 seconds at stage 1 down to 5 seconds at
+stage 100. Battles still have a 60-second clock. The opponent tiers have fixed
+HP: Apprentice 70 (stages 1–25), Ronin 90 (26–60), Shogun 120 (61–80), and
+Emperor 150 (81–100).
+
+A well-formed wrong answer still consumes a turn and records the answer, but
+does not cause immediate HP damage or an immediate counterattack. Existing
+support-move backfires remain. The scheduled opponent timer continues
+independently, so a timed move may occur shortly after any answer. The timer is
+paused for confirmation dialogs and stopped when the battle ends or is left.
+
 ## Latest GUI Update: Generated Character Sprite Sheets
 
 `BattleArenaPanel` looks for each 2560×1440 sheet in either
@@ -61,8 +82,9 @@ installs cached frame icons and refreshes the visible animation. Reusing the
 icons instead of creating new ones on every animation tick reduces allocation
 churn; legacy per-frame fallback icons are cached too. A missing full sheet
 falls back to the matching legacy assets when they are available.
-`BattlePanel` asks the arena to show an opponent attack on an incorrect
-answer; the arena coordinates that with the player's hurt animation.
+`BattlePanel` asks the arena to animate each timed opponent move; attack moves
+show the player's hurt animation while opponent support actions play their
+matching sprite rows.
 
 Support moves intentionally have no opponent hit animation. The arena represents
 that with a `null` opponent animation, so `spriteSheetRow` treats `null` as “no
@@ -72,11 +94,10 @@ player-only actions instead of remaining stuck on the first frame.
 On a correct answer, Heal, Shield, and Buff affect the player; Debuff reduces
 enemy damage. On an incorrect support answer, those effects backfire to the
 opposite fighter: the enemy receives Heal, Shield, or Buff, while the player
-receives Debuff to outgoing damage. The enemy still counterattacks after a
-wrong answer. Buffs and debuffs track remaining turns independently for both
+receives Debuff to outgoing damage. Incorrect answers do not trigger immediate
+counterattacks. Buffs and debuffs track remaining turns independently for both
 fighters, appear in their HUD status chips, and adjust only the affected
-fighter's outgoing attacks. Incorrect Basic and Special Attacks retain the
-enemy-counterattack behavior.
+fighter's outgoing attacks.
 
 `BattleEngine.createOpponentForLevel()` maps Apprentice to stages 1–25, Ronin
 to 26–60, Shogun to 61–80, and Emperor to 81–100. The new `Emperor` class
@@ -86,9 +107,10 @@ and combat outcomes remain owned by `BattlePanel` and `BattleEngine`.
 
 ## Battle Screen Lifecycle
 
-Each battle creates Swing timers for the battle clock, answer clock, and sprite
-animation. `BattlePanel.dispose()` stops all three and clears pending question
-references. It runs when a battle ends, when the player leaves, and when
+Each battle creates Swing timers for the battle clock, answer clock, and
+opponent moves; the arena owns a separate sprite-animation timer.
+`BattlePanel.dispose()` stops the three battle timers and stops the arena
+animation timer. It runs when a battle ends, when the player leaves, and when
 `GameWindow.showCard()` replaces or hides the battle screen. The arena also
 prevents image-loader callbacks from restarting animation after disposal.
 Without this cleanup, removed battle panels remain reachable through Swing's
@@ -247,9 +269,9 @@ format before incrementing the turn count:
   `InvalidAnswerException`; no turn or answer metric is consumed.
   The valid format depends on the prompt: a whole number, a
   comparison symbol, a reduced fraction, or a decimal.
-- **A whole-number wrong answer** is valid input: the engine records the
-  answer and increments the turn. Wrong support effects backfire and the
-  opponent attacks.
+- **A well-formed wrong answer** is valid input: the engine records the
+  answer and increments the turn. Wrong support effects still backfire, but
+  the answer itself does not cause HP damage; opponent actions remain timer-driven.
 - **A correct answer** records the answer and calls `applyMove` for the
   selected action.
 
@@ -318,17 +340,12 @@ would be a possible future design, but it is not the current implementation.
 
 ### 3. How does the program distinguish malformed answers from wrong answers?
 
-The engine parses the submitted text before incrementing the turn. Text that
-cannot be parsed as a whole number throws `InvalidAnswerException` and does not
-consume the turn. A parsed integer that differs from the correct answer is a
-valid attempt, so the turn is recorded. Support moves backfire onto the other
-fighter and the opponent counterattacks; incorrect Basic and Special Attacks
-keep the existing counterattack rule.
-
 The current problem validates the submitted text before the engine increments
 the turn. Text in the wrong format throws `InvalidAnswerException` and does
 not consume the turn. A correctly formatted but incorrect answer is a valid
-attempt, so the turn is recorded and the opponent attacks.
+attempt, so the turn is recorded. It does not trigger an immediate attack;
+opponent moves happen independently on the stage-scaled timer. Incorrect
+support moves retain their backfire effects.
 
 ### 4. Why does the path add drag listeners to stage labels?
 

@@ -24,9 +24,21 @@ import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
 import java.util.Objects;
+import java.util.Random;
 
 public final class BattleEngine {
+    private static final int SLOWEST_OPPONENT_MOVE_INTERVAL_MS = 10_000;
+    private static final int FASTEST_OPPONENT_MOVE_INTERVAL_MS = 5_000;
+    private static final List<Move> OPPONENT_MOVES = Collections.unmodifiableList(
+            Arrays.<Move>asList(
+                    new BasicAttack(12),
+                    new SpecialAttack(22),
+                    new Heal(18),
+                    new Shield(15),
+                    new Debuff(4, 3)));
+
     private final ProblemGenerator problemGenerator;
+    private final Random opponentMoveRandom;
     private Player player;
     private Opponent opponent;
     private MathProblem currentProblem;
@@ -47,7 +59,12 @@ public final class BattleEngine {
     private long problemStartedAtNanos;
 
     public BattleEngine(ProblemGenerator problemGenerator) {
+        this(problemGenerator, new Random());
+    }
+
+    public BattleEngine(ProblemGenerator problemGenerator, Random opponentMoveRandom) {
         this.problemGenerator = Objects.requireNonNull(problemGenerator, "problemGenerator");
+        this.opponentMoveRandom = Objects.requireNonNull(opponentMoveRandom, "opponentMoveRandom");
     }
 
     public static Opponent createOpponentForLevel(int level) {
@@ -95,6 +112,39 @@ public final class BattleEngine {
         currentProblem = generateNextProblem();
         problemStartedAtNanos = System.nanoTime();
         return currentProblem;
+    }
+
+    /** Returns the opponent's repeat interval for the current battle level. */
+    public int getOpponentMoveIntervalMillis() {
+        double progress = (battleLevel - 1.0) / (UserProfile.MAX_JOURNEY_STAGE - 1.0);
+        return (int) Math.round(SLOWEST_OPPONENT_MOVE_INTERVAL_MS
+                - progress * (SLOWEST_OPPONENT_MOVE_INTERVAL_MS
+                - FASTEST_OPPONENT_MOVE_INTERVAL_MS));
+    }
+
+    /** Selects and applies one random opponent move. */
+    public Move performOpponentMove() {
+        ensureBattleActive();
+        Move move = OPPONENT_MOVES.get(opponentMoveRandom.nextInt(OPPONENT_MOVES.size()));
+        if (move instanceof BasicAttack || move instanceof SpecialAttack) {
+            opponentAttack(move);
+        } else if (move instanceof Heal) {
+            opponent.heal(move.getPower());
+        } else if (move instanceof Shield) {
+            opponent.addShield(move.getPower());
+        } else if (move instanceof Debuff) {
+            Debuff debuff = (Debuff) move;
+            reducedPlayerDamage = debuff.getMagnitude();
+            reducedPlayerDamageTurns = debuff.getRemainingTurns();
+        } else {
+            throw new IllegalArgumentException("Unsupported opponent move type: "
+                    + move.getClass().getName());
+        }
+
+        if (!player.isAlive()) {
+            finish(BattleOutcome.OPPONENT_WON);
+        }
+        return move;
     }
 
     private MathProblem startBattle(Player player, Opponent opponent, int level,
@@ -149,7 +199,6 @@ public final class BattleEngine {
                     || move instanceof Buff || move instanceof Debuff) {
                 applyBackfire(move);
             }
-            opponentAttack();
         }
 
         if (!player.isAlive()) {
@@ -264,9 +313,8 @@ public final class BattleEngine {
         }
     }
 
-    private void opponentAttack() {
-        double damageMultiplier = 1.0 + (battleLevel - 1) * 0.02;
-        long totalDamage = Math.round(opponent.getDamagePerTurn() * damageMultiplier)
+    private void opponentAttack(Move move) {
+        long totalDamage = move.getPower()
                 + (opponentBonusDamageTurns > 0 ? opponentBonusDamage : 0)
                 - (reducedOpponentDamageTurns > 0 ? reducedOpponentDamage : 0);
         int damage = (int) Math.max(1, Math.min(Integer.MAX_VALUE, totalDamage));

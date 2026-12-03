@@ -64,6 +64,7 @@ public final class BattlePanel extends JPanel {
     private static final int BATTLE_SECONDS = 60;
     private static final int ANSWER_SECONDS = 10;
     private static final int ANSWER_TICK_MS = 100;
+    private static final int FIRST_OPPONENT_MOVE_DELAY_MS = 3_000;
     private static final String ANSWER_PLACEHOLDER = "Type your answer";
 
     // Unified Sumurai dojo palette
@@ -139,6 +140,7 @@ public final class BattlePanel extends JPanel {
 
     private final Timer timer;
     private final Timer answerTimer;
+    private final Timer opponentMoveTimer;
     private final BattleArenaPanel arena;
     private final JLayeredPane rootStage;
 
@@ -155,6 +157,8 @@ public final class BattlePanel extends JPanel {
     private long answerRemainingMs;
     private long answerStartedAt;
     private boolean answerWasRunning;
+    private boolean opponentMoveWasRunning;
+    private boolean opponentMoveHasActed;
 
     public BattlePanel(BattleEngine engine, Consumer<BattleOutcome> onFinished) {
         this(engine, onFinished, () -> { });
@@ -232,10 +236,14 @@ public final class BattlePanel extends JPanel {
 
         timer = new Timer(1000, event -> tickTimer());
         answerTimer = new Timer(ANSWER_TICK_MS, event -> tickAnswer());
+        opponentMoveTimer = new Timer(battleEngine.getOpponentMoveIntervalMillis(),
+                event -> tickOpponentMove());
+        opponentMoveTimer.setInitialDelay(FIRST_OPPONENT_MOVE_DELAY_MS);
         clearQuestion();
         refreshBattleView();
         appendLog("Battle started against " + opponentName + ".");
         timer.start();
+        opponentMoveTimer.start();
     }
 
     // ------------------------------------------------------------------
@@ -690,7 +698,6 @@ public final class BattlePanel extends JPanel {
                         + formatSeconds(answerTimeMillis) + ".");
                 appendLog(move.getName() + " used.");
             } else {
-                arena.playOpponentAttack();
                 if (move instanceof Shield || move instanceof Heal || move instanceof Buff
                         || move instanceof Debuff) {
                     String target = move instanceof Debuff
@@ -699,8 +706,7 @@ public final class BattlePanel extends JPanel {
                     appendLog("Incorrect answer. " + move.getName()
                             + " backfired on " + target + ".");
                 }
-                appendLog("Incorrect answer. " + battleEngine.getOpponent().getName()
-                        + " attacked.");
+                appendLog("Incorrect answer. No immediate counterattack was triggered.");
             }
             refreshBattleView();
             if (outcome != BattleOutcome.IN_PROGRESS) {
@@ -735,6 +741,21 @@ public final class BattlePanel extends JPanel {
         }
     }
 
+    private void tickOpponentMove() {
+        if (finished) {
+            opponentMoveTimer.stop();
+            return;
+        }
+        Move move = battleEngine.performOpponentMove();
+        opponentMoveHasActed = true;
+        arena.playOpponentMove(move);
+        appendLog(battleEngine.getOpponent().getName() + " used " + move.getName() + ".");
+        refreshBattleView();
+        if (battleEngine.getOutcome() != BattleOutcome.IN_PROGRESS) {
+            finish(battleEngine.getOutcome());
+        }
+    }
+
     private void finish(BattleOutcome outcome) {
         if (finished) {
             return;
@@ -759,6 +780,7 @@ public final class BattlePanel extends JPanel {
         finished = true;
         timer.stop();
         answerTimer.stop();
+        opponentMoveTimer.stop();
         pendingMove = null;
         pendingProblem = null;
         arena.stopAnimations();
@@ -780,6 +802,8 @@ public final class BattlePanel extends JPanel {
         timer.stop();
         answerWasRunning = answerTimer.isRunning();
         answerTimer.stop();
+        opponentMoveWasRunning = opponentMoveTimer.isRunning();
+        opponentMoveTimer.stop();
     }
 
     private void resumeTimers() {
@@ -789,6 +813,13 @@ public final class BattlePanel extends JPanel {
         timer.start();
         if (answerWasRunning && pendingProblem != null) {
             answerTimer.start();
+        }
+        if (opponentMoveWasRunning) {
+            opponentMoveTimer.setInitialDelay(opponentMoveHasActed
+                    ? opponentMoveTimer.getDelay()
+                    : FIRST_OPPONENT_MOVE_DELAY_MS);
+            opponentMoveTimer.restart();
+            opponentMoveWasRunning = false;
         }
     }
 

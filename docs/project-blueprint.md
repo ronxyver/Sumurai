@@ -1,6 +1,6 @@
 # Sumurai Project Blueprint
 
-This is the architecture and workflow reference for the Java prototype. It follows the inventory in [`map.md`](map.md). The game loop is math-answer combat: correct answers apply a move, incorrect support moves backfire onto the opposite fighter, and incorrect answers still let the opponent counterattack. The battle ends when a character is defeated or the timer expires.
+This is the architecture and workflow reference for the Java prototype. It follows the inventory in [`map.md`](map.md). The game loop is math-answer combat: correct answers apply a move, incorrect support moves backfire onto the opposite fighter, and opponents choose moves independently on a level-scaled timer. Incorrect answers do not trigger immediate counterattacks. The battle ends when a character is defeated or the 60-second timer expires.
 
 `Main.java` is the entry point. The former `LoginUI.java` has been replaced by `LoginPanel.java`.
 
@@ -33,7 +33,7 @@ This package contains game data and domain behavior only. It must not import Swi
 - **Dependencies:** `GameCharacter`, `UserProfile`.
 
 #### `Opponent.java` — shared opponent state
-- **Responsibility:** Add opponent difficulty and base attack behavior to a character.
+- **Responsibility:** Add opponent difficulty and base-damage metadata to a character.
 - **Key fields:** `Difficulty difficulty`, `int damagePerTurn`.
 - **Key methods:** `protected Opponent(String name, int maxHealth, Difficulty difficulty, int damagePerTurn)`, `Difficulty getDifficulty()`, `int getDamagePerTurn()`.
 - **Dependencies:** `GameCharacter`, `Difficulty`.
@@ -166,14 +166,14 @@ This package owns game rules and state transitions. It must not import Swing/AWT
 - **Scaling:** Difficulty questions use the difficulty maximum; Journey questions use `level * 10` through level 100 (maximum 1000). Multiplication products are capped at 99 across both paths; divisions are exact and fraction-to-decimal denominators terminate.
 
 #### `BattleEngine.java` — battle rules and turn transitions
-- **Responsibility:** Start battles, validate answers, apply moves/opponent attacks, update stats, and expose current battle state.
+- **Responsibility:** Start battles, validate answers, apply player and opponent moves, update stats, and expose current battle state.
 - **Key fields:** `ProblemGenerator problemGenerator`, `Player player`, `Opponent opponent`, `MathProblem currentProblem`, `BattleOutcome outcome`.
-- **Key methods:** `BattleEngine(ProblemGenerator problemGenerator)`, `static Opponent createOpponentForLevel(int level)`, `static List<Move> createStandardMoves()`, `MathProblem startBattle(Player player, Opponent opponent)`, level-aware `MathProblem startBattle(Player player, Opponent opponent, int level)`, `MathProblem startPracticeBattle(Player player, Opponent opponent, int level)`, `MathProblem requestNewProblem()`, `BattleOutcome submitAnswer(String answer, Move move) throws InvalidAnswerException`, `BattleOutcome endBattleByTimeout()`, `BattleOutcome endBattleByForfeit()`, `MathProblem getCurrentProblem()`, `Player getPlayer()`, `Opponent getOpponent()`, `BattleOutcome getOutcome()`, `int getTurns()`, and timed-effect accessors for both fighters.
+- **Key methods:** `BattleEngine(ProblemGenerator problemGenerator)`, `BattleEngine(ProblemGenerator problemGenerator, Random opponentMoveRandom)`, `static Opponent createOpponentForLevel(int level)`, `static List<Move> createStandardMoves()`, `MathProblem startBattle(Player player, Opponent opponent)`, level-aware `MathProblem startBattle(Player player, Opponent opponent, int level)`, `MathProblem startPracticeBattle(Player player, Opponent opponent, int level)`, `MathProblem requestNewProblem()`, `int getOpponentMoveIntervalMillis()`, `Move performOpponentMove()`, `BattleOutcome submitAnswer(String answer, Move move) throws InvalidAnswerException`, `BattleOutcome endBattleByTimeout()`, `BattleOutcome endBattleByForfeit()`, `MathProblem getCurrentProblem()`, `Player getPlayer()`, `Opponent getOpponent()`, `BattleOutcome getOutcome()`, `int getTurns()`, and timed-effect accessors for both fighters.
 - **Dependencies:** `ProblemGenerator` and relevant `model/` classes, including Journey opponent variants and move types.
-- **Contract note:** Malformed text throws `InvalidAnswerException` without consuming a turn. A well-formed wrong answer follows the opponent-attack rule. A correct answer applies the selected move: Heal, Shield, and Buff target the player; Debuff reduces enemy damage. A wrong Heal, Shield, or Buff applies to the enemy; a wrong Debuff reduces player damage. Wrong support answers and wrong attacks still trigger the opponent counterattack. When time expires, the character with more current HP wins; equal HP returns `DRAW`. Forfeiting always returns `OPPONENT_WON` through `endBattleByForfeit()`. Finished battles reject further submissions with `IllegalStateException`. The battle panel owns the countdown and calls `endBattleByTimeout()` on expiry.
+- **Contract note:** Malformed text throws `InvalidAnswerException` without consuming a turn. A well-formed wrong answer is recorded but does not trigger an immediate counterattack. Wrong support moves retain their backfire effects. Correct answers apply the selected move: Heal, Shield, and Buff target the player; Debuff reduces enemy attack damage. `performOpponentMove()` randomly selects Basic Attack (12), Special Attack (22), Heal (18), Shield (15), or Debuff (4 damage reduction for three player attacks); Buff is excluded. On attack actions, active opponent buffs and player debuffs modify damage. When time expires, the character with more current HP wins; equal HP returns `DRAW`. Forfeiting always returns `OPPONENT_WON` through `endBattleByForfeit()`. Finished battles reject further submissions with `IllegalStateException`.
 - **Question refresh:** Every move click calls `requestNewProblem()`. It replaces the unanswered problem and resets answer-time measurement without consuming a turn, recording an answer, or applying damage.
-- **Journey rules:** The level-aware battle start validates the profile's unlock, scales opponent damage by `1.0 + 0.02 * (level - 1)` (1.0x–2.98x), and records a stage victory only for progression battles. Practice uses the selected stage's questions/damage but does not unlock stages.
-- **Journey opponent mapping:** Apprentice at levels 1–25, Ronin at levels 26–60, Shogun at levels 61–80, and Emperor at levels 81–100. Damage uses the mapped opponent's base damage and rounds the scaled result to the nearest integer.
+- **Journey rules:** The level-aware battle start validates the profile's unlock and records a stage victory only for progression battles. Practice uses the selected stage's questions and opponent-move interval but does not unlock stages. Opponent actions begin 3 seconds after battle entry, then repeat every 10 seconds at stage 1, scaling linearly to every 5 seconds at stage 100. All battles last 60 seconds; the player starts with 100 HP.
+- **Journey opponent mapping:** Apprentice at levels 1–25 (70 HP), Ronin at levels 26–60 (90 HP), Shogun at levels 61–80 (120 HP), and Emperor at levels 81–100 (150 HP). These HP values are constant within each range.
 
 ### `com.sumurai.storage`
 
@@ -224,10 +224,10 @@ Swing components display state and forward user actions; game rules stay in `eng
 
 #### `BattlePanel.java` — battle presentation and input
 - **Responsibility:** Display question/health/countdown, submit answers through move controls, and resolve timeout by HP; forfeits always award the opponent.
-- **Key fields:** `BattleEngine battleEngine`, question/answer labels and fields, health bars, move controls, Swing `Timer`.
+- **Key fields:** `BattleEngine battleEngine`, question/answer labels and fields, health bars, move controls, and Swing timers for the battle clock, answer clock, and opponent actions.
 - **Key methods:** `BattlePanel(BattleEngine engine, Consumer<BattleOutcome> onFinished)`, `BattlePanel(BattleEngine engine, BiConsumer<BattleOutcome, BattleResultMetrics> onFinished, Runnable onMenu)`, `void refreshBattleView()`, `void dispose()`.
 - **Dependencies:** Swing, `BattleEngine`, `MathProblem`, `Move`, `BattleOutcome`.
-- **Lifecycle:** Stop battle and answer timers and dispose arena animations when leaving the battle screen.
+- **Lifecycle:** Stop all three timers and dispose arena animations when leaving the battle screen. The opponent timer waits 3 seconds initially, then uses the engine's level-scaled interval.
 
 #### `BattleArenaPanel.java`, `MathPromptDialog.java`, and `BattleResultMetrics.java`
 - **Responsibility:** Render the battle scene and sprite animations; display math prompts; carry immutable, current-battle results metrics to the results screen.

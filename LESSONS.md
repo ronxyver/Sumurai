@@ -1,8 +1,21 @@
 # Sumurai Developer Study Guide
 
-This guide describes the code currently in the repository. The latest GUI
-change adds a dedicated battle-history screen; earlier changes include the
-battle-menu update that replaced move pictures with text labels.
+This guide describes the code currently in the repository. The latest gameplay
+change resolves timeout outcomes by comparing remaining HP; earlier GUI changes
+include the dedicated battle-history screen and text-only move buttons.
+
+## Latest Gameplay Update: HP-Based Timeout Results
+
+When the countdown expires, `BattleEngine.endBattleByTimeout()` compares the
+player's current HP with the opponent's. The higher value wins; equal HP
+produces `BattleOutcome.DRAW`. Draws are recorded separately from wins and
+losses, included in the result and home screens, saved with user statistics,
+and written to battle history. Existing user records without a draw field load
+with zero draws and are upgraded when next saved.
+
+Forfeiting is deliberately separate: `BattlePanel` calls
+`BattleEngine.endBattleByForfeit()`, which awards the battle to the opponent
+regardless of current HP.
 
 ## Latest GUI Update: Dedicated Battle History
 
@@ -134,6 +147,9 @@ After resolving a turn, the engine checks whether either character has been
 defeated. Otherwise, it generates a new question and resets the answer timer.
 Submitting after the battle ends raises `IllegalStateException`.
 
+When the battle countdown expires, the engine compares current HP and records
+a player win, opponent win, or draw. A forfeit always records an opponent win.
+
 ### Persistence and password handling
 
 `UserRepository` uses `Path` and `Files` to read and write UTF-8 data. Password
@@ -149,6 +165,8 @@ ignored by Git, and out of screenshots or presentation materials.
 The application initializes both repositories at startup. Saving a guest
 profile is a no-op, but completed guest battles are still appended to battle
 history.
+User records now persist a separate draw count; legacy record formats remain
+readable and default that count to zero.
 
 ### Error handling and Swing
 
@@ -183,6 +201,11 @@ The engine parses the submitted text before incrementing the turn. Text that
 cannot be parsed as a whole number throws `InvalidAnswerException` and does not
 consume the turn. A parsed integer that differs from the correct answer is a
 valid attempt, so the turn is recorded and the opponent attacks.
+
+### 4. Who wins when the battle timer expires?
+
+The character with more current HP wins. Equal HP is recorded as a draw; a
+forfeit is always an opponent win.
 
 ## Checks to Run Before Presenting
 

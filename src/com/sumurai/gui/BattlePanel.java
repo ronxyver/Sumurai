@@ -281,7 +281,9 @@ public final class BattlePanel extends JPanel {
         for (JButton button : moveButtons) {
             button.setEnabled(false);
         }
-        appendLog(outcome == BattleOutcome.PLAYER_WON ? "Victory!" : "Defeat.");
+        String resultMessage = outcome == BattleOutcome.PLAYER_WON ? "Victory!"
+                : outcome == BattleOutcome.OPPONENT_WON ? "Defeat." : "Draw.";
+        appendLog(resultMessage);
         onFinished.accept(outcome, new BattleResultMetrics(secondsRemaining, answeredTurns,
                 correctAnswers, totalAnswerTimeMillis, longestCorrectStreak));
     }
@@ -303,7 +305,7 @@ public final class BattlePanel extends JPanel {
                 "Forfeit this battle?", "Forfeit", JOptionPane.YES_NO_OPTION);
         if (choice == JOptionPane.YES_OPTION && !finished) {
             appendLog("You forfeited the battle.");
-            finish(battleEngine.endBattleByTimeout());
+            finish(battleEngine.endBattleByForfeit());
         }
     }
 

@@ -37,7 +37,8 @@ public final class ResultPanel extends JPanel {
                         ? "STAGE COMPLETE" : "RETRY LEVEL",
                 "PLAY AGAIN", "HOME",
                 onNextLevel, onPlayAgain, onHome,
-                canAdvance || outcome == BattleOutcome.OPPONENT_WON);
+                canAdvance || outcome == BattleOutcome.OPPONENT_WON
+                        || outcome == BattleOutcome.DRAW);
     }
 
     private ResultPanel(BattleOutcome outcome, BattleStats stats, BattleResultMetrics metrics,
@@ -60,14 +61,18 @@ public final class ResultPanel extends JPanel {
                 BorderFactory.createEmptyBorder(22, 38, 28, 38)));
         setLayout(new BorderLayout(0, 22));
 
-        JLabel title = new JLabel(outcome == BattleOutcome.PLAYER_WON ? "VICTORY" : "DEFEAT");
+        String outcomeTitle = outcome == BattleOutcome.PLAYER_WON ? "VICTORY"
+                : outcome == BattleOutcome.OPPONENT_WON ? "DEFEAT" : "DRAW";
+        JLabel title = new JLabel(outcomeTitle);
         title.setHorizontalAlignment(JLabel.CENTER);
-        title.setForeground(outcome == BattleOutcome.PLAYER_WON
-                ? new Color(223, 190, 105) : new Color(214, 111, 91));
+        Color outcomeColor = outcome == BattleOutcome.PLAYER_WON
+                ? new Color(223, 190, 105) : outcome == BattleOutcome.OPPONENT_WON
+                    ? new Color(214, 111, 91) : new Color(130, 180, 193);
+        title.setForeground(outcomeColor);
         title.setFont(ThemeManager.headingFont(38));
 
         JLabel record = new JLabel("Wins: " + stats.getWins() + "     Losses: "
-                + stats.getLosses());
+                + stats.getLosses() + "     Draws: " + stats.getDraws());
         record.setHorizontalAlignment(JLabel.CENTER);
         record.setForeground(ThemeManager.textColor());
 

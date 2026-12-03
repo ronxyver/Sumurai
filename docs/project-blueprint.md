@@ -117,15 +117,15 @@ This package contains game data and domain behavior only. It must not import Swi
 - **Dependencies:** None.
 
 #### `BattleOutcome.java` — battle result enum
-- **Responsibility:** Represent whether a battle is ongoing or has been won by either side.
-- **Key fields:** Enum values `IN_PROGRESS`, `PLAYER_WON`, `OPPONENT_WON`.
+- **Responsibility:** Represent whether a battle is ongoing, won by either side, or drawn.
+- **Key fields:** Enum values `IN_PROGRESS`, `PLAYER_WON`, `OPPONENT_WON`, `DRAW`.
 - **Key methods:** None.
 - **Dependencies:** None.
 
 #### `BattleStats.java` — profile statistics
-- **Responsibility:** Track battles and correct-answer totals.
-- **Key fields:** `int battlesPlayed`, `int wins`, `int losses`, `int correctAnswers`.
-- **Key methods:** `BattleStats()`, `void recordAnswer(boolean correct)`, `void recordBattle(BattleOutcome outcome)`, `int getBattlesPlayed()`, `int getWins()`, `int getLosses()`, `int getCorrectAnswers()`.
+- **Responsibility:** Track battle outcomes and correct-answer totals.
+- **Key fields:** `int battlesPlayed`, `int wins`, `int losses`, `int draws`, `int correctAnswers`.
+- **Key methods:** `BattleStats()`, `void recordAnswer(boolean correct)`, `void recordBattle(BattleOutcome outcome)`, `int getBattlesPlayed()`, `int getWins()`, `int getLosses()`, `int getDraws()`, `int getCorrectAnswers()`.
 - **Dependencies:** `BattleOutcome`.
 
 #### `UserProfile.java` — saved player account state
@@ -155,9 +155,9 @@ This package owns game rules and state transitions. It must not import Swing/AWT
 #### `BattleEngine.java` — battle rules and turn transitions
 - **Responsibility:** Start battles, validate answers, apply moves/opponent attacks, update stats, and expose current battle state.
 - **Key fields:** `ProblemGenerator problemGenerator`, `Player player`, `Opponent opponent`, `MathProblem currentProblem`, `BattleOutcome outcome`.
-- **Key methods:** `BattleEngine(ProblemGenerator problemGenerator)`, `static Opponent createOpponentForLevel(int level)`, `static List<Move> createStandardMoves()`, `MathProblem startBattle(Player player, Opponent opponent)`, level-aware `MathProblem startBattle(Player player, Opponent opponent, int level)`, `MathProblem startPracticeBattle(Player player, Opponent opponent, int level)`, `BattleOutcome submitAnswer(String answer, Move move) throws InvalidAnswerException`, `BattleOutcome endBattleByTimeout()`, `MathProblem getCurrentProblem()`, `Player getPlayer()`, `Opponent getOpponent()`, `BattleOutcome getOutcome()`, `int getTurns()`.
+- **Key methods:** `BattleEngine(ProblemGenerator problemGenerator)`, `static Opponent createOpponentForLevel(int level)`, `static List<Move> createStandardMoves()`, `MathProblem startBattle(Player player, Opponent opponent)`, level-aware `MathProblem startBattle(Player player, Opponent opponent, int level)`, `MathProblem startPracticeBattle(Player player, Opponent opponent, int level)`, `BattleOutcome submitAnswer(String answer, Move move) throws InvalidAnswerException`, `BattleOutcome endBattleByTimeout()`, `BattleOutcome endBattleByForfeit()`, `MathProblem getCurrentProblem()`, `Player getPlayer()`, `Opponent getOpponent()`, `BattleOutcome getOutcome()`, `int getTurns()`.
 - **Dependencies:** `ProblemGenerator` and relevant `model/` classes, including Journey opponent variants and move types.
-- **Contract note:** Malformed text throws `InvalidAnswerException` without consuming a turn. A well-formed wrong answer follows the opponent-attack rule. A correct answer applies the selected move. Finished battles reject further submissions with `IllegalStateException`. The battle panel owns the countdown and ends the battle through `endBattleByTimeout()`.
+- **Contract note:** Malformed text throws `InvalidAnswerException` without consuming a turn. A well-formed wrong answer follows the opponent-attack rule. A correct answer applies the selected move. When time expires, the character with more current HP wins; equal HP returns `DRAW`. Forfeiting always returns `OPPONENT_WON` through `endBattleByForfeit()`. Finished battles reject further submissions with `IllegalStateException`. The battle panel owns the countdown and calls `endBattleByTimeout()` on expiry.
 - **Journey rules:** The level-aware battle start validates the profile's unlock, scales opponent damage by `1.0 + 0.02 * (level - 1)` (1.0x–2.98x), and records a stage victory only for progression battles. Practice uses the selected stage's questions/damage but does not unlock stages.
 - **Journey opponent mapping:** Apprentice at levels 1–25, Ronin at levels 26–60, and Shogun at levels 61–100. Damage uses the mapped opponent's base damage and rounds the scaled result to the nearest integer.
 
@@ -208,7 +208,7 @@ Swing components display state and forward user actions; game rules stay in `eng
 - **Dependencies:** Swing, `UserProfile`.
 
 #### `BattlePanel.java` — battle presentation and input
-- **Responsibility:** Display question/health/countdown, submit answers through move controls, and finish on defeat or timeout.
+- **Responsibility:** Display question/health/countdown, submit answers through move controls, and resolve timeout by HP; forfeits always award the opponent.
 - **Key fields:** `BattleEngine battleEngine`, question/answer labels and fields, health bars, move controls, Swing `Timer`.
 - **Key methods:** `BattlePanel(BattleEngine engine, Consumer<BattleOutcome> onFinished)`, `BattlePanel(BattleEngine engine, BiConsumer<BattleOutcome, BattleResultMetrics> onFinished, Runnable onMenu)`, `void refreshBattleView()`.
 - **Dependencies:** Swing, `BattleEngine`, `MathProblem`, `Move`, `BattleOutcome`.
@@ -220,7 +220,7 @@ Swing components display state and forward user actions; game rules stay in `eng
 - **Animation note:** The player's special attack uses the 81 `ezgif-frame-*.png` images, removes the connected light backdrop, and scales the sequence to the fighter area.
 
 #### `ResultPanel.java` — completed battle summary
-- **Responsibility:** Present the outcome and let the player continue.
+- **Responsibility:** Present a win, loss, or draw with profile outcome totals and let the player continue or retry.
 - **Key fields:** `BattleOutcome outcome`, `BattleStats stats`.
 - **Key methods:** `ResultPanel(BattleOutcome outcome, BattleStats stats, Runnable onHome, Runnable onDashboard, Runnable onLeaderboard)`, plus the results-layout overload accepting current-battle metrics and next-level/replay/home actions.
 - **Dependencies:** Swing, `BattleOutcome`, `BattleStats`.

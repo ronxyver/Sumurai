@@ -1,4 +1,4 @@
-# Sumurai
+# ⚔️ Sumurai 🥷
 
 **Master arithmetic. Defeat opponents. Become a ronin legend.**
 
@@ -6,7 +6,9 @@ Sumurai is a Java Swing math-combat game. Players solve generated arithmetic
 questions to use combat moves, survive timed battles, and progress through a
 100-stage Journey.
 
-## Project Features
+---
+
+## ✨ Project Features
 
 - Guest play and account registration/login with salted PBKDF2 password hashes
 - Addition, subtraction, multiplication, and exact-division questions
@@ -14,46 +16,241 @@ questions to use combat moves, survive timed battles, and progress through a
 - Apprentice, Ronin, and Shogun opponents
 - Basic Attack, Special Attack, Shield, Heal, Buff, and Debuff moves
 - Timed battles with health, shield, answer, result, and battle-log displays
+- Timeout wins go to the character with more remaining HP; equal HP is a draw
 - Experience, progression, answer-accuracy, and answer-time tracking
 - Battle history shown in a dedicated Swing screen, plus leaderboards for level,
   accuracy, and average answer time
 - Practice battles that do not unlock Journey stages
 - Animated character sprites and a Japanese-inspired Swing interface
 
-## Requirements and Dependencies
+---
 
-- JDK 25 (includes the Java compiler, runtime, Swing, and required Java APIs)
-- Visual Studio Code is optional; the repository includes launch and task
-  configurations under `.vscode/`
-- No third-party Java libraries, Maven, or Gradle are required
+## 🧠 OOP Principles Applied
 
-## OOP Principles Applied
+### 💊 Encapsulation
 
-- **Encapsulation:** [`GameCharacter`](src/com/sumurai/model/GameCharacter.java)
-  keeps health and shield state private and validates updates in `takeDamage`,
-  `heal`, and `addShield`. [`UserProfile`](src/com/sumurai/model/UserProfile.java)
-  validates progression in its constructor and `addExperience`. Account
-  storage and password hashing are private implementation details of
-  [`UserRepository`](src/com/sumurai/storage/UserRepository.java).
-- **Inheritance:** [`Player`](src/com/sumurai/model/Player.java) and the
-  abstract [`Opponent`](src/com/sumurai/model/Opponent.java) extend
-  [`GameCharacter`](src/com/sumurai/model/GameCharacter.java). `Apprentice`,
-  `Ronin`, and `Shogun` extend `Opponent`. `BasicAttack`, `SpecialAttack`,
-  `Heal`, `Shield`, `Buff`, and `Debuff` extend the abstract
-  [`Move`](src/com/sumurai/model/Move.java).
-- **Polymorphism:** [`BattleEngine.createStandardMoves`](src/com/sumurai/engine/BattleEngine.java)
-  returns the different move objects through the common `Move` type.
-  `BattleEngine.applyMove` chooses behavior based on each move's runtime type.
-  [`BattlePanel`](src/com/sumurai/gui/BattlePanel.java) builds its labeled
-  buttons from that shared move list, so labels follow each move's `getName()`.
-- **Abstraction:** [`ProblemGenerator`](src/com/sumurai/engine/ProblemGenerator.java)
-  hides arithmetic-question generation; [`BattleEngine`](src/com/sumurai/engine/BattleEngine.java)
-  owns combat rules and turn transitions. `UserRepository` and
-  [`BattleHistoryRepository`](src/com/sumurai/storage/BattleHistoryRepository.java)
-  hide persistence behind explicit methods. Swing panels handle display and
-  input without owning the core combat rules.
+[`GameCharacter`](src/com/sumurai/model/GameCharacter.java)
+keeps health and shield state private and validates updates in `takeDamage`,
+`heal`, and `addShield`. [`UserProfile`](src/com/sumurai/model/UserProfile.java)
+validates progression in its constructor and `addExperience`. Account
+storage and password hashing are private implementation details of
+[`UserRepository`](src/com/sumurai/storage/UserRepository.java).
 
-## Project Structure and UML
+**Actual class from [`GameCharacter.java`](src/com/sumurai/model/GameCharacter.java):**
+
+```java
+package com.sumurai.model;
+
+public abstract class GameCharacter {
+    private final String name;
+    private final int maxHealth;
+    private int health;
+    private int shieldPoints;
+
+    protected GameCharacter(String name, int maxHealth) {
+        if (name == null || name.trim().isEmpty()) {
+            throw new IllegalArgumentException("Character name is required.");
+        }
+        if (maxHealth <= 0) {
+            throw new IllegalArgumentException("Maximum health must be positive.");
+        }
+        this.name = name;
+        this.maxHealth = maxHealth;
+        this.health = maxHealth;
+    }
+
+    public String getName() {
+        return name;
+    }
+
+    public int getHealth() {
+        return health;
+    }
+
+    public int getMaxHealth() {
+        return maxHealth;
+    }
+
+    public int getShieldPoints() {
+        return shieldPoints;
+    }
+
+    public boolean isAlive() {
+        return health > 0;
+    }
+
+    public int takeDamage(int amount) {
+        if (amount < 0) {
+            throw new IllegalArgumentException("Damage cannot be negative.");
+        }
+        int remaining = amount;
+        int shieldDamage = Math.min(shieldPoints, remaining);
+        shieldPoints -= shieldDamage;
+        remaining -= shieldDamage;
+        int oldHealth = health;
+        health = Math.max(0, health - remaining);
+        return oldHealth - health;
+    }
+
+    public int heal(int amount) {
+        if (amount < 0) {
+            throw new IllegalArgumentException("Healing cannot be negative.");
+        }
+        int oldHealth = health;
+        int healedHealth = amount >= maxHealth - health
+                ? maxHealth
+                : health + amount;
+        health = healedHealth;
+        return health - oldHealth;
+    }
+
+    public void addShield(int amount) {
+        if (amount < 0) {
+            throw new IllegalArgumentException("Shield cannot be negative.");
+        }
+        if (amount > Integer.MAX_VALUE - shieldPoints) {
+            throw new IllegalArgumentException("Shield points overflow.");
+        }
+        shieldPoints += amount;
+    }
+}
+```
+
+The class keeps character state private and exposes controlled methods to read
+or update it. Damage, healing, and shield changes are validated, and health
+cannot fall below zero or exceed its maximum.
+
+### 🧬 Inheritance
+
+[`Player`](src/com/sumurai/model/Player.java) and the
+abstract [`Opponent`](src/com/sumurai/model/Opponent.java) extend
+[`GameCharacter`](src/com/sumurai/model/GameCharacter.java). `Apprentice`,
+`Ronin`, and `Shogun` extend `Opponent`. `BasicAttack`, `SpecialAttack`,
+`Heal`, `Shield`, `Buff`, and `Debuff` extend the abstract
+[`Move`](src/com/sumurai/model/Move.java).
+
+**Actual class from [`Player.java`](src/com/sumurai/model/Player.java):**
+
+```java
+package com.sumurai.model;
+
+import java.util.Objects;
+
+public final class Player extends GameCharacter {
+    private final UserProfile profile;
+
+    public Player(UserProfile profile, int maxHealth) {
+        super(Objects.requireNonNull(profile, "profile").getUsername(), maxHealth);
+        this.profile = profile;
+    }
+}
+```
+
+`Player` reuses the shared character state and behavior from `GameCharacter`,
+while adding its own `UserProfile`.
+
+### 🎭 Polymorphism
+
+The move classes share the abstract [`Move`](src/com/sumurai/model/Move.java)
+parent. [`BattleEngine.createStandardMoves`](src/com/sumurai/engine/BattleEngine.java)
+stores different concrete move objects in a `List<Move>`, and
+[`BattlePanel`](src/com/sumurai/gui/BattlePanel.java) can use their shared
+`getName()` method. The current engine chooses move effects with `instanceof`
+checks in `applyMove`; the move subclasses do not override a shared effect
+method.
+
+**Actual class from [`BasicAttack.java`](src/com/sumurai/model/BasicAttack.java):**
+
+```java
+package com.sumurai.model;
+
+public final class BasicAttack extends Move {
+    public BasicAttack(int damage) {
+        super("Basic Attack", damage);
+    }
+}
+```
+
+**Actual method from [`BattleEngine.java`](src/com/sumurai/engine/BattleEngine.java):**
+
+```java
+public static List<Move> createStandardMoves() {
+    return Collections.unmodifiableList(Arrays.<Move>asList(
+            new BasicAttack(12),
+            new SpecialAttack(22),
+            new Shield(15),
+            new Heal(18),
+            new Buff(5, 3),
+            new Debuff(4, 3)));
+}
+```
+
+### 💡 Abstraction
+
+[`ProblemGenerator`](src/com/sumurai/engine/ProblemGenerator.java)
+hides arithmetic-question generation; [`BattleEngine`](src/com/sumurai/engine/BattleEngine.java)
+owns combat rules and turn transitions. `UserRepository` and
+[`BattleHistoryRepository`](src/com/sumurai/storage/BattleHistoryRepository.java)
+hide persistence behind explicit methods. Swing panels handle display and
+input without owning the core combat rules.
+
+[`Move`](src/com/sumurai/model/Move.java) is an abstract base class for the
+different combat moves. This actual class declaration shows `public abstract`
+and defines shared move data and behavior:
+
+```java
+package com.sumurai.model;
+
+public abstract class Move {
+    private final String name;
+    private final int power;
+
+    protected Move(String name, int power) {
+        if (name == null || name.trim().isEmpty()) {
+            throw new IllegalArgumentException("Move name is required.");
+        }
+        if (power <= 0) {
+            throw new IllegalArgumentException("Move power must be positive.");
+        }
+        this.name = name;
+        this.power = power;
+    }
+
+    public final String getName() {
+        return name;
+    }
+
+    public final int getPower() {
+        return power;
+    }
+}
+```
+
+**Actual method from [`BattleEngine.java`](src/com/sumurai/engine/BattleEngine.java):**
+
+```java
+private MathProblem generateNextProblem() {
+    return levelScaledQuestions
+            ? problemGenerator.generateForLevel(battleLevel)
+            : problemGenerator.generate(opponent.getDifficulty());
+}
+```
+
+**Actual method from [`ProblemGenerator.java`](src/com/sumurai/engine/ProblemGenerator.java):**
+
+```java
+public MathProblem generate(Difficulty difficulty) {
+    Objects.requireNonNull(difficulty, "difficulty");
+    return generateWithMaximum(difficulty.getMaxOperand());
+}
+```
+
+The caller requests a problem at a difficulty level; the generator handles
+choosing the operation and operands internally.
+
+---
+
+## 📁 Project Structure (Folder Structure)
 
 ```text
 Sumurai/
@@ -78,6 +275,8 @@ Sumurai/
 ├── README.md
 └── SCRIPT.md
 ```
+
+### UML Class Diagram
 
 The diagram shows the main domain fields and APIs, inheritance, and the links
 between the engine, GUI, and persistence services.
@@ -158,12 +357,14 @@ classDiagram
         -int battlesPlayed
         -int wins
         -int losses
+        -int draws
         -int correctAnswers
         -int measuredAnswers
         -int measuredCorrectAnswers
         -long totalAnswerTimeMillis
         +recordAnswer(boolean, long)
         +recordBattle(BattleOutcome)
+        +getDraws()
         +getAccuracy()
         +getAverageTime()
     }
@@ -195,6 +396,7 @@ classDiagram
         IN_PROGRESS
         PLAYER_WON
         OPPONENT_WON
+        DRAW
     }
     class InvalidAnswerException {
         +InvalidAnswerException(String)
@@ -219,6 +421,7 @@ classDiagram
         +startBattle(Player, Opponent)
         +submitAnswer(String, Move)
         +endBattleByTimeout()
+        +endBattleByForfeit()
         +createStandardMoves()
     }
     BattleEngine --> ProblemGenerator
@@ -336,7 +539,18 @@ classDiagram
     LeaderboardCategory ..> LeaderboardEntry
 ```
 
-## How to Run the Program
+---
+
+## 🖥️ How to Run the Program
+
+### Requirements
+
+- JDK 25 (includes the Java compiler, runtime, Swing, and required Java APIs)
+- Visual Studio Code is optional; the repository includes launch and task
+  configurations under `.vscode/`
+- No third-party Java libraries, Maven, or Gradle are required
+
+### Compile and Launch
 
 Run the following commands in PowerShell from the repository root. JDK 25 must
 be installed and available on `PATH` (`java -version` and `javac -version`).
@@ -356,30 +570,43 @@ java -cp out com.sumurai.Main
 In VS Code, open the repository root and press **F5** to launch the game. To
 compile without launching it, run **Terminal → Run Task → Sumurai: compile**.
 
-## Sample Output and Highlights
+---
+
+## 🎮 Sample Screenshots / Output / Highlights
 
 Launching the program opens the Sumurai login screen. Choose **PLAY AS GUEST**
 to reach the Journey without preparing an account. A correct answer applies
 the selected move; an incorrect answer lets the opponent attack. Winning a
-Journey stage awards experience and unlocks the next stage. The login-screen preview is
-[screenshots/LoginUI_v1.png](screenshots/LoginUI_v1.png).
+Journey stage awards experience and unlocks the next stage.
+If the timer expires, the character with more remaining HP wins; equal HP
+results in a draw. Forfeiting still counts as an opponent victory.
+
+### Login Screen
+
+![Sumurai login screen](screenshots/LoginUI_v1.png)
 
 No pre-loaded account is required for a presentation. If you demonstrate
 account registration, the repositories create runtime files in `data/`.
 Completed guest battles also add history there. Do not commit or share those
 local saves.
 
-## Team Members
+---
+
+## 💖 Thank You
+
+Thank you for using Sumurai and supporting our learning journey.
+
+---
+
+## 👥 Team Members
 
 - **Ron Xyver Atienza** - Core model and battle engine
 - **John Efrain V. Manalo** - Storage, persistence, and battle history
 - **Franchesca Denise B. Manila** - Swing UI, presentation, and navigation
 
-## Thank You
+---
 
-Thank you for using Sumurai and supporting our learning journey.
-
-## Acknowledgments
+## 🙏 Acknowledgment
 
 We acknowledge our instructors, classmates, and everyone who provided feedback,
 testing, and resources during the development of this project.

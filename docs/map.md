@@ -1,89 +1,40 @@
+# Project File Map
+
+This map describes the files currently tracked in the repository. Runtime
+saves in `data/` and compiled output in `out/` are local and gitignored.
+
 ```text
 Sumurai/
-├── .gitignore
-├── CLAUDE.md                        # Shared AI alignment & package boundary rules
-├── README.md
-├── assets/                          # Bundled art and fonts, loaded via classpath root
-│   ├── CREDITS.md
-│   ├── fonts/
-│   │   ├── SamuraiDisplay.ttf
-│   │   └── DojoMono.ttf
-│   └── images/
-│       ├── logo.png
-│       ├── dojo_bg.png
-│       ├── player_samurai.png
-│       ├── bot_apprentice.png
-│       ├── bot_ronin.png
-│       └── bot_shogun.png
-├── data/                            # Runtime saves, gitignored
-│   ├── users.txt                    # Player credentials, unlocked level, career stats
-│   └── history.txt                  # Completed battle logs & leaderboard records
+├── .github/
+│   ├── dependabot.yml
+│   ├── pull_request_template.md
+│   └── workflows/ci.yml
+├── .vscode/                  # Shared Java launch, build, and editor settings
+├── assets/
+│   ├── fonts/YoruKaze-WpYa9.otf
+│   ├── gifs/Ink-WashRoninInFallingLeaves.gif
+│   └── images/               # Backgrounds, character sprites, and move frames
 ├── docs/
-│   ├── project-proposal.pdf
-│   ├── requirements.md
-│   ├── design-decisions.md
-│   ├── system-overview.md
-│   ├── oop-map.md
-│   ├── class-diagram.png
-│   ├── program-flow.png
-│   ├── presentation.pptx
-│   └── test-logs/
-│       └── diagnostics-run.log
-├── out/                             # Compiled .class files, gitignored
+│   ├── Project Proposal.pdf
+│   ├── map.md
+│   └── project-blueprint.md
 ├── screenshots/
-│   ├── 01_login.png
-│   ├── 02_home_journey.png
-│   ├── 03_battle_arena.png
-│   ├── 04_battle_results.png
-│   ├── 05_leaderboard.png
-│   └── 06_dashboard.png
-├── src/
-│   └── com/sumurai/
-│       ├── Main.java                # App entry point (initializes storage & launches GameWindow)
-│       ├── model/                   # Game elements — ZERO Swing, ZERO File I/O
-│       │   ├── Apprentice.java
-│       │   ├── BasicAttack.java
-│       │   ├── BattleOutcome.java
-│       │   ├── BattleStats.java
-│       │   ├── Buff.java
-│       │   ├── Debuff.java
-│       │   ├── Difficulty.java
-│       │   ├── GameCharacter.java
-│       │   ├── Heal.java
-│       │   ├── InvalidAnswerException.java
-│       │   ├── MathProblem.java
-│       │   ├── Move.java
-│       │   ├── OperationType.java
-│       │   ├── Opponent.java
-│       │   ├── Player.java
-│       │   ├── Ronin.java
-│       │   ├── Shield.java
-│       │   ├── Shogun.java
-│       │   ├── SpecialAttack.java
-│       │   └── UserProfile.java
-│       ├── engine/                  # Battle & math rules — ZERO Swing, ZERO File I/O
-│       │   ├── BattleEngine.java
-│       │   └── ProblemGenerator.java
-│       ├── storage/                 # Plain-text accounts & battle history in data/
-│       │   ├── BattleHistoryRepository.java
-│       │   └── UserRepository.java
-│       └── gui/                     # Swing screens & rendering (matches Page 8 wireframes)
-│           ├── BattlePanel.java
-│           ├── DashboardPanel.java
-│           ├── GameWindow.java
-│           ├── HomePanel.java
-│           ├── LeaderboardPanel.java
-│           ├── LoginPanel.java
-│           ├── ResultPanel.java
-│           └── ThemeManager.java
-└── tests/
-    ├── com/sumurai/diagnostics/
-    │   └── EngineDiagnosticsTest.java
-    ├── com/sumurai/gui/
-    │   └── GuiSmokeTest.java
-    ├── com/sumurai/tools/
-    │   └── BalanceSimulatorTool.java
-    └── negative/                    # Must fail to compile; kept out of main build
-        └── BoundaryViolationTest.java
-
+├── scripts/
+│   └── check-package-boundaries.ps1
+├── src/com/sumurai/
+│   ├── Main.java
+│   ├── engine/               # BattleEngine, ProblemGenerator
+│   ├── gui/                  # Swing panels, navigation, and presentation
+│   ├── leaderboard/          # Leaderboard categories, entries, and service
+│   ├── model/                # Characters, moves, profiles, and game values
+│   └── storage/              # Account and battle-history persistence
+├── tests/com/sumurai/
+│   ├── Test.java
+│   └── leaderboard/LeaderboardServiceTest.java
+├── CLAUDE.md
+├── CONTRIBUTING.md
+└── README.md
 ```
+
+The runtime uses only JDK APIs, including Swing and PBKDF2. There are no
+third-party Java library dependencies. JDK 25 is the supported build version.

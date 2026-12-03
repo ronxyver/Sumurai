@@ -1,0 +1,59 @@
+name: Java CI
+
+on:
+  pull_request:
+  push:
+    branches:
+      - master
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build-and-test:
+    name: Build and test (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os:
+          - ubuntu-latest
+          - windows-latest
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v7
+
+      - name: Set up JDK 25
+        uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '25'
+
+      - name: Compile and run tests
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          New-Item -ItemType Directory -Force -Path 'out' | Out-Null
+          New-Item -ItemType Directory -Force -Path 'out/images' | Out-Null
+          Copy-Item -Recurse -Force 'assets/images/*' 'out/images'
+
+          $sources = Get-ChildItem -Path 'src/com/sumurai' -Recurse -Filter '*.java' |
+              ForEach-Object { $_.FullName }
+          javac --release 25 -encoding UTF-8 -d 'out' $sources
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+          $testSources = Get-ChildItem -Path 'tests/com/sumurai' -Recurse -Filter '*.java' |
+              ForEach-Object { $_.FullName }
+          javac --release 25 -encoding UTF-8 -cp 'out' -d 'out' $testSources
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+          java '-Djava.awt.headless=true' -cp 'out' com.sumurai.Test
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          java '-Djava.awt.headless=true' -cp 'out' com.sumurai.leaderboard.LeaderboardServiceTest
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+      - name: Check package boundaries
+        shell: pwsh
+        run: ./scripts/check-package-boundaries.ps1

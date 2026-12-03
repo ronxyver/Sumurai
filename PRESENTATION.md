@@ -154,6 +154,8 @@ build is required.
 - The account and battle-history repositories create their files when
   initialized. Completing a guest battle also appends a history record. No
   network service is used.
+- The **History** navigation option opens a dedicated recent-battles screen
+  instead of displaying battle records in a popup dialog.
 
 ### Happy Case: Correct answer and winning move
 

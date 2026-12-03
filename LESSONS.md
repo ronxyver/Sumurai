@@ -1,8 +1,20 @@
 # Sumurai Developer Study Guide
 
-This guide describes the code currently in the repository. No Java behavior was
-changed while adding this documentation set; the latest code change it explains
-is the battle-menu update that replaced move pictures with text labels.
+This guide describes the code currently in the repository. The latest GUI
+change adds a dedicated battle-history screen; earlier changes include the
+battle-menu update that replaced move pictures with text labels.
+
+## Latest GUI Update: Dedicated Battle History
+
+Battle history is no longer displayed in a generic `JOptionPane` popup.
+`GameWindow.showBattleHistory()` loads the player's recent records in a
+`SwingWorker` and replaces the loading card with a `HistoryPanel`. The panel
+reads display-ready strings from `BattleHistoryRepository.findRecent`, presents
+them in a table, and returns to Home with a dedicated button.
+
+This change keeps file I/O outside the Swing Event Dispatch Thread and gives
+history its own screen. A table with no rows is replaced by an explicit
+“No completed battles yet.” state.
 
 ## What Changed
 

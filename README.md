@@ -15,7 +15,8 @@ questions to use combat moves, survive timed battles, and progress through a
 - Basic Attack, Special Attack, Shield, Heal, Buff, and Debuff moves
 - Timed battles with health, shield, answer, result, and battle-log displays
 - Experience, progression, answer-accuracy, and answer-time tracking
-- Battle history and leaderboards for level, accuracy, and average answer time
+- Battle history shown in a dedicated Swing screen, plus leaderboards for level,
+  accuracy, and average answer time
 - Practice battles that do not unlock Journey stages
 - Animated character sprites and a Japanese-inspired Swing interface
 
@@ -67,7 +68,7 @@ Sumurai/
 ├── src/com/sumurai/
 │   ├── Main.java
 │   ├── engine/              # BattleEngine, ProblemGenerator
-│   ├── gui/                 # Swing screens, arena, dialogs, theme
+│   ├── gui/                 # Swing screens, history, arena, dialogs, theme
 │   ├── leaderboard/         # Leaderboard categories, entries, service
 │   ├── model/               # Characters, moves, profiles, stats, math values
 │   └── storage/             # UserRepository, BattleHistoryRepository

@@ -13,6 +13,10 @@
 - **Core loop:** Choose a move, solve a generated question, see the combat
   result, and progress through the Journey. Victory requires reducing opponent
   HP to zero; timeout and forfeiting result in defeat.
+- The game screens share one borderless main window without minimize,
+  maximize, or close buttons; Home's Exit action and Alt+F4 remain available.
+- The timed math prompt, confirmation dialogs, and message dialogs are also
+  borderless.
 - All five fighters use 9×16 sheets of 160px frames, nearest-neighbor scaled
   to 240px in the arena and cached for reuse during animation.
 - Fighters stand close enough for their sprite frames to overlap.

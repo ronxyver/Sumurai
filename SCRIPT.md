@@ -10,6 +10,9 @@
 “Hello, our project is Sumurai, a Java Swing math-combat game. We wanted to
 make arithmetic practice more interactive. A player solves a math problem to
 use a move, and victories help them progress through a 100-stage Journey.
+All game screens share one borderless window, and the timed prompt and message
+dialogs are borderless too. The Home screen's Exit action or Alt+F4 closes the
+app.
 The system soundtrack starts automatically and loops. Entering battle switches
 to the battle soundtrack, which continues through the result screen; returning
 Home switches back to the system soundtrack.

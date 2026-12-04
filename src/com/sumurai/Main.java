@@ -29,7 +29,7 @@ public final class Main {
                 window.setVisible(true);
             });
         } catch (IOException | IllegalArgumentException exception) {
-            SwingUtilities.invokeLater(() -> JOptionPane.showMessageDialog(
+            SwingUtilities.invokeLater(() -> ThemeManager.showMessageDialog(
                     null,
                     "Unable to initialize game data: " + exception.getMessage(),
                     "Sumurai startup error",

@@ -11,6 +11,22 @@ path from stage labels, added a dedicated battle-history screen, and
 replacedbattle-menu move pictures with text labels.
 
 
+## Latest GUI Update: Borderless Game Window
+
+`GameWindow` is the application's only main frame; the login, Journey, battle,
+results, dashboard, leaderboard, and history screens are cards inside it.
+Calling `setUndecorated(true)` in the frame constructor removes the operating
+system title bar and its minimize, maximize, and close buttons. The timed math
+prompt is also an undecorated `JDialog`. Message and confirmation dialogs use
+shared helpers in `ThemeManager`, which builds undecorated modal `JDialog`s
+around `JOptionPane` content and keeps the existing buttons, results, and
+Escape-key behavior. The Home screen's Exit action still closes the
+application, and Alt+F4 remains available as a system shortcut.
+
+This is a presentation choice in the GUI layer; it does not change screen
+navigation or battle behavior. When demonstrating the app, use the Home Exit
+action or Alt+F4 rather than looking for the removed title-bar controls.
+
 ## Latest Update: Scaled Problems and Move Refresh
 
 `ProblemGenerator` now selects evenly among addition, subtraction,
@@ -428,6 +444,12 @@ not move screen layout or game rules out of their owning classes.
 No. Each click requests a new problem and replaces the prompt. The engine does
 not increment the turn or record an answer until a well-formed answer is
 submitted.
+
+### 7. How do you close the borderless game window?
+
+The Home screen has an Exit action, and Alt+F4 can close the application. The
+game screens share one undecorated `GameWindow`, so there are no native
+minimize, maximize, or close buttons.
 
 ## Checks to Run Before Presenting
 

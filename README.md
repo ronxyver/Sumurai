@@ -741,21 +741,27 @@ share local saves.
 
 ---
 
-## 💖 Thank You
+<h2 align="center">💖 Thank You</h2>
 
-Thank you for using Sumurai and supporting our learning journey.
-
----
-
-## 👥 Team Members
-
-- **Ron Xyver Atienza** - Core model and battle engine
-- **John Efrain V. Manalo** - Storage, persistence, and battle history
-- **Franchesca Denise B. Manila** - Swing UI, presentation, and navigation
+<p align="center">
+  Thank you for using Sumurai and supporting our learning journey.
+</p>
 
 ---
 
-## 🙏 Acknowledgment
+<h2 align="center">👥 Team Members</h2>
 
-We acknowledge our instructors, classmates, and everyone who provided feedback,
-testing, and resources during the development of this project.
+<p align="center">
+  <strong>Ron Xyver Atienza</strong> - Core model and battle engine<br>
+  <strong>John Efrain V. Manalo</strong> - Storage, persistence, and battle history<br>
+  <strong>Franchesca Denise B. Manila</strong> - Swing UI, presentation, and navigation
+</p>
+
+---
+
+<h2 align="center">🙏 Acknowledgment</h2>
+
+<p align="center">
+  We acknowledge our instructors, classmates, and everyone who provided feedback,
+  testing, and resources during the development of this project.
+</p>

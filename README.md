@@ -1,111 +1,104 @@
-# ⚔️ Sumurai 🥷
+<div align="center">
 
-**Master arithmetic. Defeat opponents. Become a ronin legend.**
+# ⚔️ SUMURAI 🥷
 
-Sumurai is a Java Swing math-combat game. Players solve generated arithmetic
-and number-format questions to use combat moves, survive timed battles, and
-progress through a 100-stage Journey.
+### **Master arithmetic. Defeat opponents. Become a ronin legend.**
+
+*A Japanese-inspired Java Swing math-combat RPG where rapid mental calculation fuels your blade.*
+
+![Java](https://img.shields.io/badge/Java-JDK%2025-ED8B00?style=for-the-badge&logo=openjdk&logoColor=white)
+![GUI](https://img.shields.io/badge/UI-Java%20Swing-8B0000?style=for-the-badge)
+![Stages](https://img.shields.io/badge/Journey-100%20Stages-D4AF37?style=for-the-badge)
+![Architecture](https://img.shields.io/badge/Design-OOP%20%26%20MVC-1D2951?style=for-the-badge)
+
+---
+
+[✨ Features](#-project-features) • [⚔️ Combat & Mechanics](#%EF%B8%8F-battle-timing-and-opponent-stats) • [🧠 OOP Architecture](#-oop-principles-applied) • [📁 Structure](#-project-structure) • [🖥️ Quick Start](#%EF%B8%8F-how-to-run-the-program) • [🎮 Gallery](#-sample-screenshots)
+
+</div>
+
+---
+
+## 📖 Overview
+
+**Sumurai** blends fast-paced, turn-based RPG combat with timed mental math. Players solve dynamically generated arithmetic and number-format challenges within a 10-second window to execute attacks, raise shields, heal wounds, and apply tactical buffs or debuffs across a **100-stage Journey**.
 
 ---
 
 ## ✨ Project Features
 
-- Guest play and account registration/login with salted PBKDF2 password hashes
-- Optional local `admin` demo account with all 100 Journey stages unlocked;
-  its password is supplied at startup and stored only as a salted PBKDF2 hash
-- Addition, subtraction, multiplication, exact division, numerical comparison,
-  fraction simplification, and fraction/decimal conversion questions
-- Multiplication answers are capped at 99; operands scale with difficulty or
-  Journey stage, and division questions remain exact
-- Every move click generates a fresh problem; replacing an unanswered question
-  does not consume a turn
-- Each selected move gives the player 10 seconds to answer. Letting the prompt
-  expire uses no move, records no answer, and consumes no turn
-- Journey progression with locked stages and level-scaled questions/opponents
-- A winding 100-stage path that focuses the latest unlocked stage and supports
-  scrolling or dragging from stage nodes and labels
-- Apprentice, Ronin, Shogun, and Emperor opponents
-- Basic Attack, Special Attack, Shield, Heal, Buff, and Debuff moves
-- Backend-enforced player move cooldowns: 2 seconds for Special Attack,
-  15 seconds for Heal and Shield, and 5 seconds for Buff and Debuff; Basic
-  Attack has no cooldown
-- Correct Buff/Debuff moves stay disabled until their effect charges are used,
-  with a minimum 5-second cooldown; wrong Buff/Debuff answers receive the
-  5-second cooldown without applying an effect
-- Opponents randomly use Basic Attack, Special Attack, Heal, Shield, Buff, or
-  Debuff; their first action comes after 3 seconds, then every 10 seconds at
-  stage 1 down to every 5 seconds at stage 100
-- Incorrect answers do not apply move effects or trigger immediate
-  counterattacks; opponents act independently on their timer
-- Defeats show gold Retry Level and Home buttons; retries reset opponent HP,
-  Shield, and timed effects
-- Leaving a battle through Home requires confirmation and does not record that
-  battle; forfeiting ends the battle as a defeat and is recorded
-- The Home screen has an Exit button, while Dashboard provides only Home
-- Battle status chips show remaining Buff/Debuff attack counts
-- Timed battles with health, shield, answer, result, and battle-log displays
-- Battle and animation timers stop when leaving the arena, preventing old
-  screens from continuing background work
-- Every battle lasts 60 seconds; timeout and forfeiting are defeats regardless
-  of remaining HP
-- Experience, progression, answer-accuracy, and answer-time tracking
-- Battle history shown in a dedicated Swing screen, plus leaderboards for level,
-  accuracy, and average answer time
-- Guest battle history starts empty for each guest session and is kept only for
-  that session; older guest records are not loaded or saved
-- Practice battles that do not unlock Journey stages
-- Animated character sprites and a Japanese-inspired Swing interface
-- Two looping MP3 soundtracks: system music starts on launch; battle music
-  takes over in battle and continues through the result page until returning
-  Home
-- All five fighters use their 9×16 sprite sheets with 160×160 frames for idle,
-  attacks, support moves, and hurt animations; frames are nearest-neighbor
-  scaled to 240×240 in the battle arena and cached for animation reuse
-- Shield, Heal, Buff, and Debuff animations play while the enemy's idle loop
-  continues
-- Fighters face one another from very close lanes, with noticeable sprite
-  overlap; Emperor appears in Journey stages 81–100
-- A centralized parchment, crimson, gold, and navy theme for panels and Swing controls
-- Borderless main game window and dialogs; all game screens share the frame
+<table>
+  <tr>
+    <td width="50%" valign="top">
+      <h3>⚔️ Combat & Math Engine</h3>
+      <ul>
+        <li><strong>8 Question Types:</strong> Addition, subtraction, multiplication (capped at 99), exact division, numerical comparison, fraction simplification, and fraction/decimal conversions.</li>
+        <li><strong>6 Tactical Moves:</strong> Basic Attack, Special Attack, Shield, Heal, Buff, and Debuff—each governed by backend-enforced cooldowns.</li>
+        <li><strong>10-Second Pressure:</strong> Each selected move generates a fresh problem with a 10s timer; letting it expire or swapping moves consumes no turn.</li>
+        <li><strong>60-Second Duels:</strong> Win by depleting opponent HP to zero before time expires; timeouts and forfeits count as defeats.</li>
+      </ul>
+    </td>
+    <td width="50%" valign="top">
+      <h3>🗺️ Progression & Modes</h3>
+      <ul>
+        <li><strong>100-Stage Winding Path:</strong> Interactive, draggable journey map scaling from Novice Apprentices to the Emperor.</li>
+        <li><strong>Practice Arena:</strong> Hone your speed and accuracy against specific tiers without affecting Journey progression.</li>
+        <li><strong>Analytics & Leaderboards:</strong> Track win/loss records, answer accuracy, and response speed across global leaderboards.</li>
+        <li><strong>Flexible Accounts:</strong> Instant session-based Guest play, salted PBKDF2 local accounts, and an optional seeded <code>admin</code> demo mode.</li>
+      </ul>
+    </td>
+  </tr>
+  <tr>
+    <td colspan="2" valign="top">
+      <h3>🎨 Aesthetics, Audio & Polish</h3>
+      <ul>
+        <li><strong>Hand-Crafted Pixel Sprites:</strong> Five distinct fighters rendered from <code>2560×1440</code> (9×16) sprite sheets with cached nearest-neighbor scaling (<code>240×240</code>) for idle, attack, support, and hurt loops.</li>
+        <li><strong>Cohesive Japanese Palette:</strong> Borderless Swing window and dialogs styled in a centralized parchment, crimson, gold, and navy theme.</li>
+        <li><strong>Dynamic Dual Soundtrack:</strong> Seamless looping MP3 audio switching between tranquil menu themes (<em>Mysterious Kyoto</em>) and high-tempo combat tracks (<em>Shamisen Samurai Rock</em>).</li>
+      </ul>
+    </td>
+  </tr>
+</table>
 
 ---
 
-## Battle Timing and Opponent Stats
+## ⚔️ Battle Timing and Opponent Stats
 
-Every battle lasts 60 seconds, and the player starts with 100 HP. Journey
-opponent HP is constant within each opponent's stage range:
+Every duel lasts **60 seconds**, with the player starting at **100 HP**. Opponent action intervals scale linearly from **10 seconds at Stage 1** down to **5 seconds at Stage 100** (with their opening strike occurring **3 seconds** after battle start).
 
-| Journey stages | Opponent | HP |
-| --- | --- | ---: |
-| 1–25 | Apprentice | 70 |
-| 26–60 | Ronin | 90 |
-| 61–80 | Shogun | 120 |
-| 81–100 | Emperor | 150 |
+### 🏯 Journey Tiers
 
-Opponent action intervals scale linearly from 10 seconds at stage 1 to 5
-seconds at stage 100. The first random action always occurs 3 seconds after
-entering battle. The opponent uses the same move set as the player: Basic
-Attack (12), Special Attack (22), Heal (18), Shield (15), Buff (+5 damage for 3
-attacks), and Debuff (4 damage reduction for 3 player attacks).
+| Journey Stages | Opponent | Max HP | Base Action Interval |
+| :---: | :--- | :---: | :---: |
+| **1 – 25** | 🥋 **Apprentice** | `70 HP` | `10.0s → 8.8s` |
+| **26 – 60** | 🗡️ **Ronin** | `90 HP` | `8.7s → 7.0s` |
+| **61 – 80** | ⛩️ **Shogun** | `120 HP` | `6.9s → 6.0s` |
+| **81 – 100** | 👑 **Emperor** | `150 HP` | `5.9s → 5.0s` |
 
-Player cooldowns begin after a well-formed answer is evaluated, whether it is
-right or wrong. Special Attack waits 2 seconds; Heal and Shield wait 15 seconds.
-Buff and Debuff wait at least 5 seconds after a correct answer and remain
-unavailable until their effect charges are also used. A wrong Buff/Debuff answer
-waits 5 seconds without applying an effect. Basic Attack has no cooldown.
+### 📜 Combat Arsenal & Cooldowns
+
+Both players and opponents share the same six-move toolkit. Player cooldowns trigger immediately upon submitting a well-formed answer (whether right or wrong):
+
+| Move | Effect | Cooldown | Special Mechanics |
+| :--- | :--- | :---: | :--- |
+| **Basic Attack** | Deals `12` damage | `None` | Always available; scales with active Buffs/Debuffs |
+| **Special Attack** | Deals `22` damage | `2s` | High burst damage with a short recovery window |
+| **Shield** | Grants `+15` Shield | `15s` | Absorbs incoming damage before HP is reduced |
+| **Heal** | Restores `+18` HP | `15s` | Capped at maximum character HP (`100`) |
+| **Buff** | `+5` attack damage | `5s + Charges` | Lasts for **3 attacks**; stays locked until charges are spent |
+| **Debuff** | `-4` enemy attack damage | `5s + Charges` | Lasts for **3 opponent attacks**; stays locked until charges are spent |
+
+> **Note:** Incorrect answers apply no move effect and trigger no immediate counterattack—opponents act strictly on their own independent timer. Wrong Buff/Debuff answers incur only the flat `5s` cooldown.
+
+---
 
 ## 🧠 OOP Principles Applied
 
-### 💊 Encapsulation
+<details>
+<summary><strong>💊 1. Encapsulation — State Protection & Validation</strong></summary>
+<br>
 
-[`GameCharacter`](src/com/sumurai/model/GameCharacter.java)
-keeps health and shield state private and validates updates in `takeDamage`,
-`heal`, and `addShield`. [`UserProfile`](src/com/sumurai/model/UserProfile.java)
-validates progression in its constructor and `addExperience`. Account
-storage and password hashing are private implementation details of
-[`UserRepository`](src/com/sumurai/storage/UserRepository.java).
-
-**Actual class from [`GameCharacter.java`](src/com/sumurai/model/GameCharacter.java):**
+[`GameCharacter`](src/com/sumurai/model/GameCharacter.java) keeps `health` and `shieldPoints` strictly private, enforcing invariants inside `takeDamage`, `heal`, and `addShield`. Similarly, [`UserProfile`](src/com/sumurai/model/UserProfile.java) guards level/XP calculations, while [`UserRepository`](src/com/sumurai/storage/UserRepository.java) encapsulates salted PBKDF2 password hashing.
 
 ```java
 package com.sumurai.model;
@@ -128,25 +121,11 @@ public abstract class GameCharacter {
         this.health = maxHealth;
     }
 
-    public String getName() {
-        return name;
-    }
-
-    public int getHealth() {
-        return health;
-    }
-
-    public int getMaxHealth() {
-        return maxHealth;
-    }
-
-    public int getShieldPoints() {
-        return shieldPoints;
-    }
-
-    public boolean isAlive() {
-        return health > 0;
-    }
+    public String getName() { return name; }
+    public int getHealth() { return health; }
+    public int getMaxHealth() { return maxHealth; }
+    public int getShieldPoints() { return shieldPoints; }
+    public boolean isAlive() { return health > 0; }
 
     public int takeDamage(int amount) {
         if (amount < 0) {
@@ -166,10 +145,7 @@ public abstract class GameCharacter {
             throw new IllegalArgumentException("Healing cannot be negative.");
         }
         int oldHealth = health;
-        int healedHealth = amount >= maxHealth - health
-                ? maxHealth
-                : health + amount;
-        health = healedHealth;
+        health = (amount >= maxHealth - health) ? maxHealth : health + amount;
         return health - oldHealth;
     }
 
@@ -184,21 +160,13 @@ public abstract class GameCharacter {
     }
 }
 ```
+</details>
 
-The class keeps character state private and exposes controlled methods to read
-or update it. Damage, healing, and shield changes are validated, and health
-cannot fall below zero or exceed its maximum.
+<details>
+<summary><strong>🧬 2. Inheritance — Hierarchical Domain Modeling</strong></summary>
+<br>
 
-### 🧬 Inheritance
-
-[`Player`](src/com/sumurai/model/Player.java) and the
-abstract [`Opponent`](src/com/sumurai/model/Opponent.java) extend
-[`GameCharacter`](src/com/sumurai/model/GameCharacter.java). `Apprentice`,
-`Ronin`, `Shogun`, and `Emperor` extend `Opponent`. `BasicAttack`, `SpecialAttack`,
-`Heal`, `Shield`, `Buff`, and `Debuff` extend the abstract
-[`Move`](src/com/sumurai/model/Move.java).
-
-**Actual class from [`Player.java`](src/com/sumurai/model/Player.java):**
+[`Player`](src/com/sumurai/model/Player.java) and abstract [`Opponent`](src/com/sumurai/model/Opponent.java) inherit core combat state from [`GameCharacter`](src/com/sumurai/model/GameCharacter.java). `Apprentice`, `Ronin`, `Shogun`, and `Emperor` specialize `Opponent`, while `BasicAttack`, `SpecialAttack`, `Heal`, `Shield`, `Buff`, and `Debuff` extend [`Move`](src/com/sumurai/model/Move.java).
 
 ```java
 package com.sumurai.model;
@@ -214,33 +182,13 @@ public final class Player extends GameCharacter {
     }
 }
 ```
+</details>
 
-`Player` reuses the shared character state and behavior from `GameCharacter`,
-while adding its own `UserProfile`.
+<details>
+<summary><strong>🎭 3. Polymorphism — Unified Move Collections</strong></summary>
+<br>
 
-### 🎭 Polymorphism
-
-The move classes share the abstract [`Move`](src/com/sumurai/model/Move.java)
-parent. [`BattleEngine.createStandardMoves`](src/com/sumurai/engine/BattleEngine.java)
-stores different concrete move objects in a `List<Move>`, and
-[`BattlePanel`](src/com/sumurai/gui/BattlePanel.java) can use their shared
-`getName()` method. The current engine chooses move effects with `instanceof`
-checks in `applyMove`; the move subclasses do not override a shared effect
-method.
-
-**Actual class from [`BasicAttack.java`](src/com/sumurai/model/BasicAttack.java):**
-
-```java
-package com.sumurai.model;
-
-public final class BasicAttack extends Move {
-    public BasicAttack(int damage) {
-        super("Basic Attack", damage);
-    }
-}
-```
-
-**Actual method from [`BattleEngine.java`](src/com/sumurai/engine/BattleEngine.java):**
+[`BattleEngine.createStandardMoves`](src/com/sumurai/engine/BattleEngine.java) stores concrete move subclasses inside a unified `List<Move>`, allowing UI components like [`BattlePanel`](src/com/sumurai/gui/BattlePanel.java) to render move controls polymorphically via `getName()` while the engine resolves concrete effects.
 
 ```java
 public static List<Move> createStandardMoves() {
@@ -253,24 +201,15 @@ public static List<Move> createStandardMoves() {
             new Debuff(4, 3)));
 }
 ```
+</details>
 
-### 💡 Abstraction
+<details>
+<summary><strong>💡 4. Abstraction — Decoupled Engine & Generation</strong></summary>
+<br>
 
-[`ProblemGenerator`](src/com/sumurai/engine/ProblemGenerator.java)
-hides question-type selection, operand generation, and answer-format rules;
-[`BattleEngine`](src/com/sumurai/engine/BattleEngine.java)
-owns combat rules and turn transitions. `UserRepository` and
-[`BattleHistoryRepository`](src/com/sumurai/storage/BattleHistoryRepository.java)
-hide persistence behind explicit methods. Swing panels handle display and
-input without owning the core combat rules.
-
-[`Move`](src/com/sumurai/model/Move.java) is an abstract base class for the
-different combat moves. This actual class declaration shows `public abstract`
-and defines shared move data and behavior:
+[`ProblemGenerator`](src/com/sumurai/engine/ProblemGenerator.java) abstracts operand scaling, uniform selection across eight problem types, exact division constraints, and answer validation behind clean `generate` and `generateForLevel` APIs—keeping Swing views completely decoupled from math and combat rules.
 
 ```java
-package com.sumurai.model;
-
 public abstract class Move {
     private final String name;
     private final int power;
@@ -286,79 +225,37 @@ public abstract class Move {
         this.power = power;
     }
 
-    public final String getName() {
-        return name;
-    }
-
-    public final int getPower() {
-        return power;
-    }
+    public final String getName() { return name; }
+    public final int getPower() { return power; }
 }
 ```
-
-**Actual method from [`BattleEngine.java`](src/com/sumurai/engine/BattleEngine.java):**
-
-```java
-private MathProblem generateNextProblem() {
-    return levelScaledQuestions
-            ? problemGenerator.generateForLevel(battleLevel)
-            : problemGenerator.generate(opponent.getDifficulty());
-}
-```
-
-**Actual method from [`ProblemGenerator.java`](src/com/sumurai/engine/ProblemGenerator.java):**
-
-```java
-public MathProblem generate(Difficulty difficulty) {
-    Objects.requireNonNull(difficulty, "difficulty");
-    return generateWithMaximum(difficulty.getMaxOperand());
-}
-```
-
-The caller requests a difficulty-based or level-scaled problem. The generator
-selects uniformly from eight problem types, keeps multiplication answers at
-99 or below, and creates exact divisions and terminating decimal conversions.
-Every problem validates its own answer format before the engine consumes a
-turn. Prompts stay compact, such as `Compare 13 __ 9`, `Simplify 18/9`, and
-`Convert 1.5 to fraction`. Clicking a move requests a fresh problem, replacing
-any unanswered one without recording a turn.
+</details>
 
 ---
 
-## 📁 Project Structure (Folder Structure)
+## 📁 Project Structure
 
 ```text
 Sumurai/
-├── .vscode/                 # Optional editor, launch, and task settings
+├── .vscode/                        # Editor launch & compile task configurations
 ├── assets/
-│   ├── audio/
-│   │   ├── Mysterious Kyoto (edited).mp3
-│   │   └── Shamisen Samurai Rock (edited).mp3
-│   ├── fonts/
-│   │   └── YoruKaze-WpYa9.otf
-│   ├── gifs/
-│   │   └── Ink-WashRoninInFallingLeaves.gif
+│   ├── audio/                      # Looping Kyoto & Shamisen Rock MP3 tracks
+│   ├── fonts/                      # Custom Japanese display font (YoruKaze)
+│   ├── gifs/                       # Atmospheric ink-wash animations
 │   └── images/
-│       ├── Ink-WashRoninInFallingLeaves.gif
-│       ├── katana.png
-│       ├── Screenshots/     # Captured UI examples linked below
-│       └── sprites/         # One 2560×1440, 9×16 sheet per fighter
-│           ├── apprentice/apprentice_spritesheet_2560x1440.png
-│           ├── ronin/ronin_spritesheet_2560x1440.png
-│           ├── shogun/shogun_spritesheet_2560x1440.png
-│           ├── player/player_spritesheet_2560x1440.png
-│           └── emperor_spritesheet_2560x1440.png
-├── data/                    # Runtime account and battle-history files (ignored)
-├── docs/                    # Proposal, file map, blueprint, interactive UML
-│   └── uml.html              # Draggable class diagram (open in a browser)
-├── lib/                     # MP3 decoder jars and LGPL-2.1 license notice
+│       ├── Screenshots/            # UI gallery captures
+│       └── sprites/                # 2560×1440 (9×16) fighter sprite sheets
+├── data/                           # Local user & battle history storage (gitignored)
+├── docs/
+│   └── uml.html                    # Interactive draggable UML diagram
+├── lib/                            # MP3SPI, JLayer, and Tritonus decoder JARs
 ├── src/com/sumurai/
-│   ├── Main.java
-│   ├── engine/              # BattleEngine, ProblemGenerator
-│   ├── gui/                 # Swing screens, audio playback, history, arena, theme
-│   ├── leaderboard/         # Leaderboard categories, entries, service
-│   ├── model/               # Characters, moves, profiles, stats, problem types
-│   └── storage/             # UserRepository, BattleHistoryRepository
+│   ├── Main.java                   # Application entry point
+│   ├── engine/                     # BattleEngine & ProblemGenerator
+│   ├── gui/                        # Swing panels, arena renderer, audio & theme
+│   ├── leaderboard/                # Ranking categories & sorting service
+│   ├── model/                      # Fighters, moves, profiles, stats & math models
+│   └── storage/                    # PBKDF2 UserRepository & BattleHistoryRepository
 ├── CLAUDE.md
 ├── LESSONS.md
 ├── PRESENTATION.md
@@ -366,14 +263,9 @@ Sumurai/
 └── SCRIPT.md
 ```
 
-### UML Class Diagram
+### 📐 Architecture & Class Diagram
 
-The diagram shows the main domain fields and APIs, inheritance, and the links
-between the engine, GUI, and persistence services.
-
-For a movable version with draggable class boxes and connectors that follow
-them, open the [interactive UML diagram](docs/uml.html) in a browser. The
-Mermaid diagram below remains available as a static overview.
+> 💡 **Interactive Version:** Open [`docs/uml.html`](docs/uml.html) in any browser for draggable class boxes and dynamic connectors.
 
 ```mermaid
 classDiagram
@@ -666,22 +558,13 @@ classDiagram
 
 ## 🖥️ How to Run the Program
 
-### Requirements
+### Prerequisites
 
-- JDK 25 (includes the Java compiler, runtime, Swing, and required Java APIs)
-- Bundled MP3 decoder jars in `lib/` (MP3SPI, JLayer, and Tritonus; LGPL-2.1;
-  see [lib/README.md](lib/README.md) and [the included license](lib/LICENSE-LGPL-2.1.txt))
-- Visual Studio Code is optional; the repository includes launch and task
-  configurations under `.vscode/`
-- No Maven or Gradle installation is required
-- Keep the provided soundtrack files at
-  `assets/audio/Mysterious Kyoto (edited).mp3` and
-  `assets/audio/Shamisen Samurai Rock (edited).mp3`
+- **JDK 25** installed and configured on your system `PATH`
+- **No external build tools required** (all MP3 decoder JARs are bundled in [`lib/`](lib/README.md) under [LGPL-2.1](lib/LICENSE-LGPL-2.1.txt))
+- **Working Directory:** Always launch from the repository root so `assets/audio/` MP3 tracks resolve properly
 
-### Compile and Launch
-
-Run the following commands in PowerShell from the repository root. JDK 25 must
-be installed and available on `PATH` (`java -version` and `javac -version`).
+### Compile & Launch (PowerShell)
 
 ```powershell
 $ErrorActionPreference = 'Stop'
@@ -695,139 +578,121 @@ Copy-Item -Recurse -Force assets\images\* out\images
 java -cp 'out;lib\*' com.sumurai.Main
 ```
 
-The application loads the MP3 files relative to the repository root. Start the
-program from that directory so the audio assets can be found.
-
-For the optional all-stages-unlocked `admin` account, set
-`SUMURAI_ADMIN_PASSWORD` in the launching environment before starting the game.
-On first startup, the app creates the account using the existing PBKDF2
-password-hashing flow. The account is persisted under `data/`; the environment
-variable can be removed after seeding. If an `admin` account already exists,
-the supplied password must match it.
-
-In VS Code, open the repository root and press **F5** to launch the game. To
-compile without launching it, run **Terminal → Run Task → Sumurai: compile**.
+> **VS Code Shortcut:** Open the repository root and press **`F5`** to build and run, or execute **Terminal → Run Task → `Sumurai: compile`**.  
+> **Optional Admin Demo:** Set `$env:SUMURAI_ADMIN_PASSWORD = "your_password"` before first launch to seed an `admin` account with all 100 Journey stages unlocked.
 
 ---
 
-## 🎮 Sample Screenshots / Output / Highlights
+## 🎮 Sample Screenshots
 
-Launching the program opens the Sumurai login screen. Choose **PLAY AS GUEST**
-to reach the Journey without preparing an account. A correct answer applies
-the selected move; an incorrect answer does not apply the move's effect or
-trigger an immediate counterattack. Opponent moves run independently on a
-level-scaled timer. Winning requires reducing opponent HP to zero. Winning a
-Journey stage awards experience and unlocks the next stage. Timeout and
-forfeiting always result in defeat, regardless of remaining HP. The game
-screens share a borderless window with no minimize, maximize, or close buttons;
-the timed prompt and message dialogs are also borderless. Use Home's **Exit**
-action or **Alt+F4** to close the application.
+> *Note: Screenshots below display sample demo-account statistics and battle logs. Fresh guest sessions start with an empty battle history.*
 
-### UI Screenshot Assets
+### 🏯 Navigation & Progression
 
-The screenshots below are embedded so the screens are visible in this guide.
-Some captures show demo-account names, battle history, and profile statistics;
-these values are examples, not defaults for a new player.
+<table>
+  <tr>
+    <td align="center" width="50%">
+      <img src="assets/images/Screenshots/LoginUI.png" alt="Login Screen" /><br />
+      <strong>Login & Guest Entry</strong><br />
+      <sub>Sign in, register with PBKDF2 security, or jump straight in via <b>PLAY AS GUEST</b>.</sub>
+    </td>
+    <td align="center" width="50%">
+      <img src="assets/images/Screenshots/HomePageUI.png" alt="Home and Journey Map" /><br />
+      <strong>Home & 100-Stage Journey</strong><br />
+      <sub>Scrollable, draggable stage path with instant access to Practice, Stats, and Leaderboards.</sub>
+    </td>
+  </tr>
+</table>
 
-### Login
+### ⚔️ Combat Tiers
 
-Sign in with an existing account, register a new account, or choose **PLAY AS
-GUEST** to enter without registering.
+<table>
+  <tr>
+    <td align="center" width="50%">
+      <img src="assets/images/Screenshots/PlayerVsApprentice.png" alt="Battle vs Apprentice" /><br />
+      <strong>Stages 1–25: Apprentice (70 HP)</strong><br />
+      <sub>Foundational arithmetic and core combat controls.</sub>
+    </td>
+    <td align="center" width="50%">
+      <img src="assets/images/Screenshots/PlayerVsRonin.png" alt="Battle vs Ronin" /><br />
+      <strong>Stages 26–60: Ronin (90 HP)</strong><br />
+      <sub>Faster opponent timers and numerical comparison prompts.</sub>
+    </td>
+  </tr>
+  <tr>
+    <td align="center" width="50%">
+      <img src="assets/images/Screenshots/PlayerVsShogun.png" alt="Battle vs Shogun" /><br />
+      <strong>Stages 61–80: Shogun (120 HP)</strong><br />
+      <sub>Fraction simplification and tactical cooldown management.</sub>
+    </td>
+    <td align="center" width="50%">
+      <img src="assets/images/Screenshots/PlayerVsEmperor.png" alt="Battle vs Emperor" /><br />
+      <strong>Stages 81–100: Emperor (150 HP)</strong><br />
+      <sub>Endgame duels featuring active shields, buffs, and 5-second enemy intervals.</sub>
+    </td>
+  </tr>
+</table>
 
-![Sumurai login screen with sign-in, sign-up, and guest options](assets/images/Screenshots/LoginUI.png)
+### 📊 Analytics & Results
 
-### Home and Journey
-
-The home screen provides navigation to Journey, Practice, History, Leaderboard,
-Profile, and Exit. The Journey view shows the stage path and a profile summary.
-
-![Journey screen with stage path, navigation, and profile stats](assets/images/Screenshots/HomePageUI.png)
-
-### Battle: Apprentice
-
-The Level 1 Apprentice battle shows the health bars, timer, math prompt, six
-combat moves, battle log, and Home and Forfeit controls.
-
-![Battle screen against the Apprentice](assets/images/Screenshots/PlayerVsApprentice.png)
-
-### Battle: Ronin
-
-The Level 26 Ronin battle demonstrates a comparison question, the answer
-countdown, health bars, available moves, and the battle log.
-
-![Battle screen against the Ronin](assets/images/Screenshots/PlayerVsRonin.png)
-
-### Battle: Shogun
-
-The Level 61 Shogun battle shows a fraction-simplification question and the
-combat interface, including active move choices and status indicators.
-
-![Battle screen against the Shogun](assets/images/Screenshots/PlayerVsShogun.png)
-
-### Battle: Emperor
-
-The Level 100 Emperor battle shows the highest-stage opponent, health bars,
-combat moves, and active shield and buff indicators.
-
-![Battle screen against the Emperor](assets/images/Screenshots/PlayerVsEmperor.png)
-
-### Battle Results
-
-The results screen presents the victory state, star rating, remaining time,
-and options to continue, replay, or return home.
-
-![Victory results screen](assets/images/Screenshots/BattleResult.png)
-
-### Dashboard
-
-The dashboard summarizes battles, wins and losses, answer accuracy, rank, level,
-experience, and progress toward the next level.
-
-![Player dashboard with combat and progression statistics](assets/images/Screenshots/DashboardUI.png)
-
-### History
-
-The history screen lists recent battle outcomes, turn counts, and completion
-timestamps.
-
-![Recent battle history](assets/images/Screenshots/HistoryUI.png)
-
-### Leaderboard
-
-The leaderboard can be sorted by highest level, best accuracy, or fastest
-average time, and shows each player's rank and statistics.
-
-![Leaderboard with player ranks and statistics](assets/images/Screenshots/LeaderboardsUI.png)
-
-No pre-loaded account is required for a presentation. If you demonstrate
-account registration, the repositories create runtime files in `data/`.
-Guest sessions start with an empty history; battles completed during the
-current guest session appear there but are not persisted. Do not commit or
-share local saves.
+<table>
+  <tr>
+    <td align="center" width="50%">
+      <img src="assets/images/Screenshots/BattleResult.png" alt="Battle Results" /><br />
+      <strong>Victory & Star Rating</strong><br />
+      <sub>Displays remaining time, star performance, and quick replay/continue actions.</sub>
+    </td>
+    <td align="center" width="50%">
+      <img src="assets/images/Screenshots/DashboardUI.png" alt="Player Dashboard" /><br />
+      <strong>Player Dashboard</strong><br />
+      <sub>Tracks win rate, accuracy percentage, current rank, and XP progress.</sub>
+    </td>
+  </tr>
+  <tr>
+    <td align="center" width="50%">
+      <img src="assets/images/Screenshots/HistoryUI.png" alt="Battle History" /><br />
+      <strong>Battle History</strong><br />
+      <sub>Chronological log of recent duels, turn counts, and outcomes.</sub>
+    </td>
+    <td align="center" width="50%">
+      <img src="assets/images/Screenshots/LeaderboardsUI.png" alt="Leaderboards" /><br />
+      <strong>Global Leaderboards</strong><br />
+      <sub>Sortable by Highest Level, Best Accuracy, or Fastest Average Time.</sub>
+    </td>
+  </tr>
+</table>
 
 ---
 
-<h2 align="center">💖 Thank You</h2>
+<div align="center">
 
-<p align="center">
-  Thank you for using Sumurai and supporting our learning journey.
-</p>
+## 👥 Team Members
+
+<table>
+  <tr>
+    <td align="center" width="33%">
+      <img src="assets/images/Denise-outlined.png" alt="Franchesca Denise B. Manila" width="160" /><br />
+      <strong>Franchesca Denise B. Manila</strong><br />
+      <sub>User Interface Design & Development</sub>
+    </td>
+    <td align="center" width="33%">
+      <img src="assets/images/John-outlined.png" alt="John Efrain V. Manalo" width="160" /><br />
+      <strong>John Efrain V. Manalo</strong><br />
+      <sub>Software Architecture & Engineering</sub>
+    </td>
+    <td align="center" width="33%">
+      <img src="assets/images/Ron-outlined.png" alt="Ron Xyver Atienza" width="160" /><br />
+      <strong>Ron Xyver Atienza</strong><br />
+      <sub>Game Mechanics & Gameplay Systems</sub>
+    </td>
+  </tr>
+</table>
 
 ---
 
-<h2 align="center">👥 Team Members</h2>
+### 💖 Gratitude and Acknowledgment 💖
 
-<p align="center">
-  <strong>Ron Xyver Atienza</strong> - Core model and battle engine<br>
-  <strong>John Efrain V. Manalo</strong> - Storage, persistence, and battle history<br>
-  <strong>Franchesca Denise B. Manila</strong> - Swing UI, presentation, and navigation
-</p>
+Thank you for playing **Sumurai** and supporting our learning journey.  
+We sincerely thank our instructors, classmates, and testers for their invaluable feedback and guidance throughout development.
 
----
-
-<h2 align="center">🙏 Acknowledgment</h2>
-
-<p align="center">
-  We acknowledge our instructors, classmates, and everyone who provided feedback,
-  testing, and resources during the development of this project.
-</p>
+</div>

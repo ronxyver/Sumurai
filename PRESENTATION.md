@@ -126,6 +126,12 @@ malformed input does not.
 - The engine applies each move according to its runtime class: attacks damage
   the opponent, `Heal` restores health, `Shield` grants defense, while `Buff`
   and `Debuff` adjust later turns.
+- `BattleEngine` also enforces cooldowns after each well-formed answer:
+  Special Attack 2 seconds, Heal and Shield 15 seconds, and Buff/Debuff at
+  least 5 seconds. Basic Attack remains available.
+- A correct Buff or Debuff stays unavailable until its effect charges are used
+  and the 5-second minimum has passed; a wrong answer applies no effect and
+  only starts the 5-second cooldown.
 - This implementation uses explicit `instanceof` dispatch in
   `BattleEngine.applyMove`; it does not use an overridden `execute()` method.
 - `BattlePanel` displays the corresponding text label using `move.getName()`.

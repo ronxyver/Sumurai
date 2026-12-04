@@ -66,7 +66,12 @@ in the battle menu; point to `BattlePanel.createActionArea`.]
 battle panel gets each button label from that move’s name, so it displays
 Basic Attack, Special Attack, Shield, Heal, Buff, and Debuff. The engine
 dispatches by the concrete move type; in this version that is done with
-`instanceof`, rather than overridden execute methods.”
+`instanceof`, rather than overridden execute methods. The engine also enforces
+cooldowns after a well-formed answer is evaluated, whether it is right or
+wrong: Special Attack waits 2 seconds, Heal and Shield wait 15 seconds, and
+Buff and Debuff wait at least 5 seconds.
+Basic Attack has no cooldown. A successful Buff or Debuff stays disabled until
+its effect charges are used and that minimum cooldown has passed.”
 
 ## Libraries — Slide 6
 

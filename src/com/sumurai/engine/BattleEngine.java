@@ -22,13 +22,18 @@ import com.sumurai.model.UserProfile;
 
 import java.util.Arrays;
 import java.util.Collections;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 import java.util.Random;
 
 public final class BattleEngine {
     private static final int SLOWEST_OPPONENT_MOVE_INTERVAL_MS = 10_000;
     private static final int FASTEST_OPPONENT_MOVE_INTERVAL_MS = 5_000;
+    private static final long SPECIAL_ATTACK_COOLDOWN_NANOS = 2_000_000_000L;
+    private static final long HEAL_SHIELD_COOLDOWN_NANOS = 15_000_000_000L;
+    private static final long STATUS_MOVE_COOLDOWN_NANOS = 5_000_000_000L;
     private static final List<Move> OPPONENT_MOVES = Collections.unmodifiableList(
             Arrays.<Move>asList(
                     new BasicAttack(12),
@@ -40,6 +45,8 @@ public final class BattleEngine {
 
     private final ProblemGenerator problemGenerator;
     private final Random opponentMoveRandom;
+    private final Map<Class<? extends Move>, Long> moveCooldownUntilNanos =
+            new HashMap<Class<? extends Move>, Long>();
     private Player player;
     private Opponent opponent;
     private MathProblem currentProblem;
@@ -176,6 +183,7 @@ public final class BattleEngine {
         this.reducedOpponentDamageTurns = 0;
         this.reducedPlayerDamage = 0;
         this.reducedPlayerDamageTurns = 0;
+        this.moveCooldownUntilNanos.clear();
         this.battleRecorded = false;
         this.outcome = BattleOutcome.IN_PROGRESS;
         this.currentProblem = generateNextProblem();
@@ -187,6 +195,9 @@ public final class BattleEngine {
         ensureBattleActive();
         Objects.requireNonNull(move, "move");
         validateMove(move);
+        if (!isMoveReady(move)) {
+            throw new IllegalStateException(move.getName() + " is on cooldown.");
+        }
         try {
             currentProblem.validateAnswer(answer);
         } catch (IllegalArgumentException exception) {
@@ -201,6 +212,7 @@ public final class BattleEngine {
         if (correct) {
             applyMove(move);
         }
+        startMoveCooldown(move);
 
         if (!player.isAlive()) {
             finish(BattleOutcome.OPPONENT_WON);
@@ -245,6 +257,40 @@ public final class BattleEngine {
         return turns;
     }
 
+    public boolean isMoveReady(Move move) {
+        Objects.requireNonNull(move, "move");
+        validateMove(move);
+        long readyAtNanos = moveCooldownUntilNanos.containsKey(move.getClass())
+                ? moveCooldownUntilNanos.get(move.getClass())
+                : 0L;
+        if (System.nanoTime() < readyAtNanos) {
+            return false;
+        }
+        return !isMoveEffectActive(move);
+    }
+
+    public long getMoveCooldownRemainingMillis(Move move) {
+        Objects.requireNonNull(move, "move");
+        validateMove(move);
+        long readyAtNanos = moveCooldownUntilNanos.containsKey(move.getClass())
+                ? moveCooldownUntilNanos.get(move.getClass())
+                : 0L;
+        long remainingNanos = Math.max(0L, readyAtNanos - System.nanoTime());
+        return (remainingNanos + 999_999L) / 1_000_000L;
+    }
+
+    public boolean isMoveEffectActive(Move move) {
+        Objects.requireNonNull(move, "move");
+        validateMove(move);
+        if (move instanceof Buff) {
+            return bonusDamageTurns > 0;
+        }
+        if (move instanceof Debuff) {
+            return reducedOpponentDamageTurns > 0;
+        }
+        return false;
+    }
+
     public int getPlayerBuffTurns() {
         return bonusDamageTurns;
     }
@@ -285,6 +331,20 @@ public final class BattleEngine {
         } else {
             throw new IllegalArgumentException("Unsupported move type: " + move.getClass().getName());
         }
+    }
+
+    private void startMoveCooldown(Move move) {
+        long cooldownNanos;
+        if (move instanceof SpecialAttack) {
+            cooldownNanos = SPECIAL_ATTACK_COOLDOWN_NANOS;
+        } else if (move instanceof Heal || move instanceof Shield) {
+            cooldownNanos = HEAL_SHIELD_COOLDOWN_NANOS;
+        } else if (move instanceof Buff || move instanceof Debuff) {
+            cooldownNanos = STATUS_MOVE_COOLDOWN_NANOS;
+        } else {
+            return;
+        }
+        moveCooldownUntilNanos.put(move.getClass(), System.nanoTime() + cooldownNanos);
     }
 
     private void opponentAttack(Move move) {

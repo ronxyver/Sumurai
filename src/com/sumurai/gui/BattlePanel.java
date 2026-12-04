@@ -64,6 +64,7 @@ public final class BattlePanel extends JPanel {
     private static final int BATTLE_SECONDS = 60;
     private static final int ANSWER_SECONDS = 10;
     private static final int ANSWER_TICK_MS = 100;
+    private static final int MOVE_COOLDOWN_REFRESH_MS = 100;
     private static final int FIRST_OPPONENT_MOVE_DELAY_MS = 3_000;
     private static final String ANSWER_PLACEHOLDER = "Type your answer";
 
@@ -100,7 +101,6 @@ public final class BattlePanel extends JPanel {
     private final Runnable onMenu;
     private final List<Move> moves;
     private final MoveActionButton[] moveButtons;
-    private final int[] cooldowns;
 
     // Top scrolls & compact top-center timer plaque
     private final JLabel levelLabel = new JLabel("Level 1: Apprentice", SwingConstants.CENTER);
@@ -141,6 +141,7 @@ public final class BattlePanel extends JPanel {
     private final Timer timer;
     private final Timer answerTimer;
     private final Timer opponentMoveTimer;
+    private final Timer moveCooldownTimer;
     private final BattleArenaPanel arena;
     private final JLayeredPane rootStage;
 
@@ -177,7 +178,6 @@ public final class BattlePanel extends JPanel {
 
         this.moves = Objects.requireNonNull(BattleEngine.createStandardMoves(), "availableMoves");
         this.moveButtons = new MoveActionButton[moves.size()];
-        this.cooldowns = new int[moves.size()];
 
         setOpaque(true);
         setLayout(new BorderLayout());
@@ -238,12 +238,14 @@ public final class BattlePanel extends JPanel {
         answerTimer = new Timer(ANSWER_TICK_MS, event -> tickAnswer());
         opponentMoveTimer = new Timer(battleEngine.getOpponentMoveIntervalMillis(),
                 event -> tickOpponentMove());
+        moveCooldownTimer = new Timer(MOVE_COOLDOWN_REFRESH_MS, event -> refreshMoveButtons());
         opponentMoveTimer.setInitialDelay(FIRST_OPPONENT_MOVE_DELAY_MS);
         clearQuestion();
         refreshBattleView();
         appendLog("Battle started against " + opponentName + ".");
         timer.start();
         opponentMoveTimer.start();
+        moveCooldownTimer.start();
     }
 
     // ------------------------------------------------------------------
@@ -272,14 +274,6 @@ public final class BattlePanel extends JPanel {
     /** Shows remaining attack uses for an effect under the opponent's HP bar. */
     public void setOpponentEffect(Effect effect, int remainingAttacks) {
         applyEffect(opponentBuff, opponentDebuff, effect, remainingAttacks);
-    }
-
-    /** Shows a cooldown on a move button; 0 means ready. */
-    public void setMoveCooldown(int moveIndex, int seconds) {
-        if (moveIndex >= 0 && moveIndex < cooldowns.length) {
-            cooldowns[moveIndex] = Math.max(0, seconds);
-            refreshMoveButtons();
-        }
     }
 
     public void refreshBattleView() {
@@ -581,6 +575,10 @@ public final class BattlePanel extends JPanel {
         if (finished || move == null) {
             return;
         }
+        if (!battleEngine.isMoveReady(move)) {
+            refreshMoveButtons();
+            return;
+        }
         MathProblem problem = battleEngine.requestNewProblem();
         pendingProblem = problem;
         pendingMove = move;
@@ -711,6 +709,11 @@ public final class BattlePanel extends JPanel {
             return false;
         } catch (IllegalStateException exception) {
             BattleOutcome current = battleEngine.getOutcome();
+            if (current == BattleOutcome.IN_PROGRESS) {
+                appendLog(exception.getMessage());
+                refreshMoveButtons();
+                return false;
+            }
             finish(current != null ? current : BattleOutcome.OPPONENT_WON);
             return true;
         }
@@ -773,6 +776,7 @@ public final class BattlePanel extends JPanel {
         timer.stop();
         answerTimer.stop();
         opponentMoveTimer.stop();
+        moveCooldownTimer.stop();
         pendingMove = null;
         pendingProblem = null;
         arena.stopAnimations();
@@ -858,7 +862,16 @@ public final class BattlePanel extends JPanel {
                 continue;
             }
             Move move = moves.get(index);
-            button.updateState(cooldowns[index], move == pendingMove, !finished);
+            long cooldownMillis = finished
+                    ? 0L
+                    : battleEngine.getMoveCooldownRemainingMillis(move);
+            int cooldownSeconds = (int) Math.min(Integer.MAX_VALUE,
+                    (cooldownMillis + 999L) / 1000L);
+            boolean waitingForEffect = !finished
+                    && cooldownMillis == 0L
+                    && !battleEngine.isMoveReady(move);
+            button.updateState(cooldownSeconds, waitingForEffect,
+                    move == pendingMove, !finished);
         }
     }
 
@@ -1115,6 +1128,7 @@ public final class BattlePanel extends JPanel {
     private static final class MoveActionButton extends JButton {
         private final Move move;
         private int cooldownSeconds;
+        private boolean waitingForEffect;
         private boolean selected;
 
         private MoveActionButton(Move move) {
@@ -1126,10 +1140,12 @@ public final class BattlePanel extends JPanel {
             setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
         }
 
-        private void updateState(int cooldownSeconds, boolean selected, boolean battleActive) {
+        private void updateState(int cooldownSeconds, boolean waitingForEffect,
+                                 boolean selected, boolean battleActive) {
             this.cooldownSeconds = Math.max(0, cooldownSeconds);
+            this.waitingForEffect = waitingForEffect;
             this.selected = selected;
-            setEnabled(battleActive && this.cooldownSeconds == 0);
+            setEnabled(battleActive && this.cooldownSeconds == 0 && !waitingForEffect);
             repaint();
         }
 
@@ -1151,7 +1167,7 @@ public final class BattlePanel extends JPanel {
 
             int w = getWidth();
             int h = getHeight();
-            boolean cooling = cooldownSeconds > 0;
+            boolean cooling = cooldownSeconds > 0 || waitingForEffect;
             String title = shortTitle();
             boolean isAttack = "Attack".equalsIgnoreCase(title);
 
@@ -1189,7 +1205,9 @@ public final class BattlePanel extends JPanel {
             g2.setColor(textColor);
             g2.drawString(title, Math.max(textAreaX, titleX), titleY);
 
-            String statusText = cooling ? (cooldownSeconds + " s") : "ready";
+            String statusText = waitingForEffect
+                    ? "effect"
+                    : cooldownSeconds > 0 ? (cooldownSeconds + " s") : "ready";
             g2.setFont(ThemeManager.boldBodyFont(13));
             FontMetrics statusFm = g2.getFontMetrics();
             int statusX = textAreaX + (textAreaW - statusFm.stringWidth(statusText)) / 2;

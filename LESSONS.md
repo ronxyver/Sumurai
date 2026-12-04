@@ -73,6 +73,31 @@ after confirmation. Buff and Debuff status chips display their remaining attack
 uses rather than seconds. The Home screen has an **Exit** action; the Dashboard
 has only its **Home** action.
 
+## Latest Update: Backend-Enforced Player Move Cooldowns
+
+`BattleEngine` now owns each player's move cooldown deadline, measured with
+`System.nanoTime()` so wall-clock changes cannot shorten or extend a wait.
+After a well-formed answer is evaluated, Special Attack starts a 2-second
+cooldown; Heal and Shield start 15-second cooldowns. Basic Attack remains
+available. Wrong answers still trigger the selected move's cooldown, but do
+not apply its effect. Malformed answers are rejected before they consume a turn
+or start a cooldown.
+
+Buff and Debuff start a 5-second minimum cooldown after either a correct or
+wrong answer. A correct answer also applies the effect, so the button stays
+disabled until both the minimum wait has elapsed and all effect charges have
+been used: Buff charges are consumed by the player's attacks, while Debuff
+charges are consumed by the opponent's attacks. A wrong answer applies no
+effect and therefore only waits for the 5-second minimum. The engine exposes
+readiness and remaining-time queries, and `submitAnswer` rejects cooldown
+bypasses with `IllegalStateException`.
+
+`BattlePanel` refreshes the move controls every 100 milliseconds from the
+engine's state, disables and grays moves during cooldown, and displays the
+remaining seconds. Once the minimum time expires, a still-active Buff or Debuff
+shows an effect status instead of a countdown. The UI timer is stopped together
+with the battle, answer, and opponent timers when the panel is disposed.
+
 ## Latest GUI Update: Generated Character Sprite Sheets
 
 `BattleArenaPanel` looks for each 2560×1440 sheet in either

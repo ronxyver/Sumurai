@@ -24,6 +24,12 @@ progress through a 100-stage Journey.
   scrolling or dragging from stage nodes and labels
 - Apprentice, Ronin, Shogun, and Emperor opponents
 - Basic Attack, Special Attack, Shield, Heal, Buff, and Debuff moves
+- Backend-enforced player move cooldowns: 2 seconds for Special Attack,
+  15 seconds for Heal and Shield, and 5 seconds for Buff and Debuff; Basic
+  Attack has no cooldown
+- Correct Buff/Debuff moves stay disabled until their effect charges are used,
+  with a minimum 5-second cooldown; wrong Buff/Debuff answers receive the
+  5-second cooldown without applying an effect
 - Opponents randomly use Basic Attack, Special Attack, Heal, Shield, Buff, or
   Debuff; their first action comes after 3 seconds, then every 10 seconds at
   stage 1 down to every 5 seconds at stage 100
@@ -74,6 +80,12 @@ seconds at stage 100. The first random action always occurs 3 seconds after
 entering battle. The opponent uses the same move set as the player: Basic
 Attack (12), Special Attack (22), Heal (18), Shield (15), Buff (+5 damage for 3
 attacks), and Debuff (4 damage reduction for 3 player attacks).
+
+Player cooldowns begin after a well-formed answer is evaluated, whether it is
+right or wrong. Special Attack waits 2 seconds; Heal and Shield wait 15 seconds.
+Buff and Debuff wait at least 5 seconds after a correct answer and remain
+unavailable until their effect charges are also used. A wrong Buff/Debuff answer
+waits 5 seconds without applying an effect. Basic Attack has no cooldown.
 
 ## 🧠 OOP Principles Applied
 

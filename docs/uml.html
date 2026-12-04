@@ -1,0 +1,729 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Sumurai Interactive UML</title>
+  <style>
+    :root {
+      color-scheme: light;
+      font-family: "Segoe UI", Arial, sans-serif;
+      background: #e8ddc8;
+      color: #30241a;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      min-width: 720px;
+    }
+
+    header {
+      position: sticky;
+      z-index: 5;
+      top: 0;
+      display: flex;
+      align-items: center;
+      gap: 18px;
+      flex-wrap: wrap;
+      padding: 12px 18px;
+      border-bottom: 3px solid #482e20;
+      background: #f9f0de;
+      box-shadow: 0 2px 8px #30241a33;
+    }
+
+    h1 {
+      margin: 0;
+      color: #912323;
+      font-family: Georgia, serif;
+      font-size: 22px;
+    }
+
+    .hint {
+      flex: 1;
+      min-width: 260px;
+      color: #685642;
+      font-size: 13px;
+    }
+
+    button {
+      padding: 7px 11px;
+      border: 1px solid #482e20;
+      border-radius: 5px;
+      background: #e0c186;
+      color: #30241a;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    button:hover {
+      background: #eacd94;
+    }
+
+    #zoom-level {
+      min-width: 48px;
+      text-align: center;
+      font-variant-numeric: tabular-nums;
+    }
+
+    #legend {
+      display: flex;
+      gap: 14px;
+      align-items: center;
+      flex-wrap: wrap;
+      padding: 8px 18px;
+      background: #f4e7ce;
+      border-bottom: 1px solid #c8b896;
+      font-size: 12px;
+    }
+
+    .legend-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .legend-line {
+      width: 34px;
+      border-top: 2px solid #475569;
+    }
+
+    .legend-line.inheritance {
+      border-color: #9a5b20;
+    }
+
+    .legend-line.dependency {
+      border-top-style: dashed;
+      border-color: #64748b;
+    }
+
+    #viewport {
+      width: 100%;
+      height: calc(100vh - 106px);
+      min-height: 420px;
+      overflow: auto;
+      overscroll-behavior: contain;
+      background-color: #efe5d2;
+      background-image:
+        linear-gradient(#826b4b12 1px, transparent 1px),
+        linear-gradient(90deg, #826b4b12 1px, transparent 1px);
+      background-size: 24px 24px;
+    }
+
+    #workspace {
+      position: relative;
+    }
+
+    #board {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 2530px;
+      height: 2380px;
+      transform-origin: top left;
+    }
+
+    .package-lane {
+      position: absolute;
+      top: 18px;
+      width: 340px;
+      height: 2320px;
+      border: 1px dashed #9b8769;
+      border-radius: 8px;
+      background: #f9f0de55;
+      pointer-events: none;
+    }
+
+    .package-title {
+      position: sticky;
+      top: 12px;
+      display: inline-block;
+      margin: 10px 0 0 12px;
+      padding: 5px 9px;
+      border: 1px solid #9b8769;
+      border-radius: 4px;
+      background: #f9f0de;
+      color: #685642;
+      font-size: 13px;
+      font-weight: 700;
+    }
+
+    #connectors {
+      position: absolute;
+      inset: 0;
+      z-index: 1;
+      overflow: visible;
+      pointer-events: none;
+    }
+
+    .connector {
+      fill: none;
+      stroke-width: 2;
+      opacity: 0.8;
+      vector-effect: non-scaling-stroke;
+    }
+
+    .connector.inheritance {
+      stroke: #9a5b20;
+    }
+
+    .connector.association {
+      stroke: #345b73;
+    }
+
+    .connector.composition {
+      stroke: #7c3f3f;
+    }
+
+    .connector.dependency {
+      stroke: #64748b;
+      stroke-dasharray: 7 5;
+    }
+
+    .uml-node {
+      position: absolute;
+      z-index: 2;
+      width: 310px;
+      overflow: hidden;
+      border: 2px solid #482e20;
+      border-radius: 6px;
+      background: #fffaf0;
+      box-shadow: 2px 3px 6px #30241a33;
+    }
+
+    .uml-node.dragging {
+      z-index: 4;
+      box-shadow: 4px 7px 14px #30241a55;
+    }
+
+    .node-header {
+      padding: 7px 10px;
+      border-bottom: 1px solid #482e20;
+      background: #1b2a41;
+      color: #fff8e8;
+      cursor: grab;
+      touch-action: none;
+      user-select: none;
+    }
+
+    .dragging .node-header {
+      cursor: grabbing;
+    }
+
+    .node-name {
+      font-family: Georgia, serif;
+      font-size: 15px;
+      font-weight: 700;
+    }
+
+    .stereotype {
+      display: block;
+      margin-bottom: 2px;
+      color: #e0c186;
+      font-size: 10px;
+      font-style: italic;
+    }
+
+    .node-section {
+      padding: 6px 9px;
+      border-bottom: 1px solid #d6c6a9;
+      font-family: Consolas, "Courier New", monospace;
+      font-size: 11px;
+      line-height: 1.4;
+      overflow-wrap: anywhere;
+    }
+
+    .node-section:last-child {
+      border-bottom: 0;
+    }
+
+    .section-label {
+      margin-bottom: 3px;
+      color: #912323;
+      font-family: "Segoe UI", Arial, sans-serif;
+      font-size: 10px;
+      font-weight: 700;
+      text-transform: uppercase;
+    }
+
+    .member {
+      padding: 1px 0;
+    }
+
+    @media (max-width: 760px) {
+      header {
+        gap: 8px;
+      }
+
+      .hint {
+        order: 2;
+        flex-basis: 100%;
+      }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Sumurai UML Class Diagram</h1>
+    <span class="hint">Drag a class by its header. Scroll to pan; use the controls to zoom or reset the layout.</span>
+    <button id="zoom-out" type="button" aria-label="Zoom out">−</button>
+    <span id="zoom-level" aria-live="polite"></span>
+    <button id="zoom-in" type="button" aria-label="Zoom in">+</button>
+    <button id="fit" type="button">Fit</button>
+    <button id="reset" type="button">Reset layout</button>
+  </header>
+  <div id="legend" aria-label="Relationship legend">
+    <span class="legend-item"><span class="legend-line inheritance"></span>Inheritance</span>
+    <span class="legend-item"><span class="legend-line"></span>Association / composition</span>
+    <span class="legend-item"><span class="legend-line dependency"></span>Dependency</span>
+    <span>Drag class headers to rearrange; connectors update as you move them.</span>
+  </div>
+  <main id="viewport" aria-label="Scrollable UML workspace">
+    <div id="workspace">
+      <div id="board">
+        <svg id="connectors" width="2530" height="2380" viewBox="0 0 2530 2380"
+             aria-hidden="true">
+          <defs>
+            <marker id="inheritance-marker" markerWidth="12" markerHeight="12"
+                    refX="10" refY="6" orient="auto">
+              <path d="M1,1 L10,6 L1,11 Z" fill="#fffaf0" stroke="#9a5b20"
+                    stroke-width="1.2"></path>
+            </marker>
+            <marker id="association-marker" markerWidth="10" markerHeight="10"
+                    refX="8" refY="5" orient="auto">
+              <path d="M1,1 L8,5 L1,9" fill="none" stroke="#345b73"
+                    stroke-width="1.4"></path>
+            </marker>
+            <marker id="composition-marker" markerWidth="12" markerHeight="12"
+                    refX="2" refY="6" orient="auto">
+              <path d="M2,6 L6,1 L10,6 L6,11 Z" fill="#7c3f3f"
+                    stroke="#7c3f3f" stroke-width="1"></path>
+            </marker>
+          </defs>
+          <g id="edge-layer"></g>
+        </svg>
+        <div id="lane-layer"></div>
+        <div id="node-layer"></div>
+      </div>
+    </div>
+  </main>
+  <script>
+    (() => {
+      const boardWidth = 2530;
+      const boardHeight = 2380;
+      const laneLeft = [25, 385, 745, 1105, 1465, 1825, 2185];
+      const startTop = 90;
+
+      const packages = [
+        "com.sumurai",
+        "com.sumurai.engine",
+        "com.sumurai.model · combat",
+        "com.sumurai.model · profile & problems",
+        "com.sumurai.storage",
+        "com.sumurai.leaderboard",
+        "com.sumurai.gui"
+      ];
+
+      const nodes = [
+        { id: "Main", pkg: 0, row: 0, name: "Main", methods: ["main(String[])"] },
+
+        { id: "ProblemGenerator", pkg: 1, row: 0, name: "ProblemGenerator",
+          fields: ["Random random"],
+          methods: ["generate(Difficulty)", "generateForLevel(int)"] },
+        { id: "BattleEngine", pkg: 1, row: 1, name: "BattleEngine",
+          fields: ["ProblemGenerator problemGenerator", "Player player", "Opponent opponent",
+            "MathProblem currentProblem", "BattleOutcome outcome"],
+          methods: ["startBattle(Player, Opponent, int)", "startPracticeBattle(...)",
+            "requestNewProblem()", "performOpponentMove()", "submitAnswer(String, Move)",
+            "isMoveReady(Move)", "endBattleByTimeout()", "endBattleByForfeit()"] },
+
+        { id: "GameCharacter", pkg: 2, row: 0, name: "GameCharacter", type: "abstract",
+          fields: ["String name", "int maxHealth", "int health", "int shieldPoints"],
+          methods: ["isAlive()", "resetForBattle()", "takeDamage(int)", "heal(int)", "addShield(int)"] },
+        { id: "Player", pkg: 2, row: 1, name: "Player",
+          fields: ["UserProfile profile"], methods: ["getProfile()"] },
+        { id: "Opponent", pkg: 2, row: 2, name: "Opponent", type: "abstract",
+          fields: ["Difficulty difficulty", "int damagePerTurn"],
+          methods: ["getDifficulty()", "getDamagePerTurn()"] },
+        { id: "Apprentice", pkg: 2, row: 3, name: "Apprentice", methods: ["Apprentice()"] },
+        { id: "Ronin", pkg: 2, row: 4, name: "Ronin", methods: ["Ronin()"] },
+        { id: "Shogun", pkg: 2, row: 5, name: "Shogun", methods: ["Shogun()"] },
+        { id: "Emperor", pkg: 2, row: 6, name: "Emperor", methods: ["Emperor()"] },
+        { id: "Move", pkg: 2, row: 7, name: "Move", type: "abstract",
+          fields: ["String name", "int power"], methods: ["getName()", "getPower()"] },
+        { id: "BasicAttack", pkg: 2, row: 8, name: "BasicAttack", methods: ["BasicAttack(int)"] },
+        { id: "SpecialAttack", pkg: 2, row: 9, name: "SpecialAttack", methods: ["SpecialAttack(int)"] },
+        { id: "Heal", pkg: 2, row: 10, name: "Heal", methods: ["Heal(int)"] },
+        { id: "Shield", pkg: 2, row: 11, name: "Shield", methods: ["Shield(int)"] },
+        { id: "Buff", pkg: 2, row: 12, name: "Buff",
+          fields: ["int remainingTurns"], methods: ["getMagnitude()", "getRemainingTurns()"] },
+        { id: "Debuff", pkg: 2, row: 13, name: "Debuff",
+          fields: ["int remainingTurns"], methods: ["getMagnitude()", "getRemainingTurns()"] },
+
+        { id: "UserProfile", pkg: 3, row: 0, name: "UserProfile",
+          fields: ["String username", "BattleStats stats", "int level", "long experience",
+            "int highestUnlockedStage", "boolean guest"],
+          methods: ["guest()", "recordStageVictory(int)", "addExperience(long)"] },
+        { id: "BattleStats", pkg: 3, row: 1, name: "BattleStats",
+          fields: ["battlesPlayed, wins, losses, draws", "answer counts and elapsed time"],
+          methods: ["recordAnswer(boolean, long)", "recordBattle(BattleOutcome)",
+            "getAccuracy()", "getAverageTime()"] },
+        { id: "MathProblem", pkg: 3, row: 2, name: "MathProblem",
+          fields: ["ProblemType problemType", "OperationType operation", "String prompt"],
+          methods: ["comparison(...)", "fractionSimplification(...)", "isCorrect(String)",
+            "validateAnswer(String)"] },
+        { id: "ProblemType", pkg: 3, row: 3, name: "ProblemType", type: "enum",
+          fields: ["ADDITION · SUBTRACTION · MULTIPLICATION · DIVISION",
+            "NUMERICAL_COMPARISON · FRACTION_SIMPLIFICATION",
+            "FRACTION_TO_DECIMAL · DECIMAL_TO_FRACTION"],
+          methods: ["fromOperation(OperationType)", "isArithmetic()"] },
+        { id: "OperationType", pkg: 3, row: 4, name: "OperationType", type: "enum",
+          fields: ["ADD · SUBTRACT · MULTIPLY · DIVIDE"],
+          methods: ["getSymbol()", "calculate(int, int)"] },
+        { id: "Difficulty", pkg: 3, row: 5, name: "Difficulty", type: "enum",
+          fields: ["EASY · MEDIUM · HARD"], methods: ["getMaxOperand()"] },
+        { id: "BattleOutcome", pkg: 3, row: 6, name: "BattleOutcome", type: "enum",
+          fields: ["IN_PROGRESS · PLAYER_WON · OPPONENT_WON · DRAW"] },
+        { id: "InvalidAnswerException", pkg: 3, row: 7, name: "InvalidAnswerException",
+          methods: ["InvalidAnswerException(String)", "InvalidAnswerException(String, Throwable)"] },
+
+        { id: "UserRepository", pkg: 4, row: 0, name: "UserRepository",
+          fields: ["Path dataFile"], methods: ["register(String, char[])", "authenticate(...)",
+            "save(UserProfile)", "findAllProfiles()"] },
+        { id: "BattleHistoryRepository", pkg: 4, row: 1, name: "BattleHistoryRepository",
+          fields: ["Path dataFile"], methods: ["appendResult(...)", "findRecent(String, int)"] },
+
+        { id: "LeaderboardEntry", pkg: 5, row: 0, name: "LeaderboardEntry",
+          fields: ["username, level, accuracy, averageTime"],
+          methods: ["getStars()", "getSortTime()"] },
+        { id: "LeaderboardCategory", pkg: 5, row: 1, name: "LeaderboardCategory", type: "enum",
+          fields: ["HIGHEST_LEVEL · BEST_ACCURACY · FASTEST_AVERAGE"],
+          methods: ["getComparator()"] },
+        { id: "LeaderboardService", pkg: 5, row: 2, name: "LeaderboardService",
+          fields: ["List<LeaderboardEntry> entries"],
+          methods: ["fromProfiles(List<UserProfile>)", "getRanked(category)", "getTop(category, int)"] },
+
+        { id: "GameWindow", pkg: 6, row: 0, name: "GameWindow",
+          fields: ["UserRepository userRepository", "BattleHistoryRepository historyRepository",
+            "BackgroundMusicPlayer backgroundMusic"],
+          methods: ["showLogin()", "showHome(UserProfile)", "showResults(BattleOutcome)"] },
+        { id: "BackgroundMusicPlayer", pkg: 6, row: 1, name: "BackgroundMusicPlayer",
+          fields: ["Clip activeClip", "ExecutorService audioExecutor"],
+          methods: ["playSystemMusic()", "playBattleMusic()", "close()"] },
+        { id: "LoginPanel", pkg: 6, row: 2, name: "LoginPanel",
+          fields: ["UserRepository userRepository"],
+          methods: ["authenticate()", "clearFields()"] },
+        { id: "HomePanel", pkg: 6, row: 3, name: "HomePanel",
+          methods: ["Journey · Practice · History · Leaderboard · Profile · Exit"] },
+        { id: "LevelPathPanel", pkg: 6, row: 4, name: "LevelPathPanel",
+          fields: ["100 stage nodes"], methods: ["scroll / drag navigation"] },
+        { id: "BattlePanel", pkg: 6, row: 5, name: "BattlePanel",
+          fields: ["BattleEngine battleEngine", "BattleArenaPanel arena", "Swing timers"],
+          methods: ["refreshBattleView()", "dispose()"] },
+        { id: "BattleArenaPanel", pkg: 6, row: 6, name: "BattleArenaPanel",
+          fields: ["sprite sheets", "animation timer"],
+          methods: ["playPlayerMove(Move)", "playOpponentMove(Move)", "stopAnimations()"] },
+        { id: "MathPromptDialog", pkg: 6, row: 7, name: "MathPromptDialog",
+          methods: ["show(Component, String)", "show(Component, String, int)"] },
+        { id: "BattleResultMetrics", pkg: 6, row: 8, name: "BattleResultMetrics",
+          fields: ["secondsRemaining", "answeredTurns", "correctAnswers", "longestCorrectStreak"],
+          methods: ["getAccuracyPercent()", "getAverageAnswerTimeMillis()"] },
+        { id: "ResultPanel", pkg: 6, row: 9, name: "ResultPanel",
+          fields: ["BattleOutcome outcome", "BattleStats stats"],
+          methods: ["Next Level · Retry Level · Home"] },
+        { id: "DashboardPanel", pkg: 6, row: 10, name: "DashboardPanel",
+          methods: ["profile progression and statistics"] },
+        { id: "HistoryPanel", pkg: 6, row: 11, name: "HistoryPanel",
+          methods: ["recent battle table", "Home navigation"] },
+        { id: "LeaderboardPanel", pkg: 6, row: 12, name: "LeaderboardPanel",
+          fields: ["LeaderboardService service"],
+          methods: ["Highest Level · Best Accuracy · Fastest Average"] },
+        { id: "ThemeManager", pkg: 6, row: 13, name: "ThemeManager",
+          methods: ["applyApplicationTheme()", "headingFont(float)", "loadIcon(String)"] }
+      ];
+
+      const edges = [
+        ["Player", "GameCharacter", "inheritance"],
+        ["Opponent", "GameCharacter", "inheritance"],
+        ["Apprentice", "Opponent", "inheritance"],
+        ["Ronin", "Opponent", "inheritance"],
+        ["Shogun", "Opponent", "inheritance"],
+        ["Emperor", "Opponent", "inheritance"],
+        ["BasicAttack", "Move", "inheritance"],
+        ["SpecialAttack", "Move", "inheritance"],
+        ["Heal", "Move", "inheritance"],
+        ["Shield", "Move", "inheritance"],
+        ["Buff", "Move", "inheritance"],
+        ["Debuff", "Move", "inheritance"],
+        ["UserProfile", "BattleStats", "composition"],
+        ["Opponent", "Difficulty", "association"],
+        ["MathProblem", "ProblemType", "association"],
+        ["MathProblem", "OperationType", "association"],
+        ["ProblemType", "OperationType", "dependency"],
+        ["BattleStats", "BattleOutcome", "dependency"],
+        ["ProblemGenerator", "MathProblem", "association"],
+        ["ProblemGenerator", "Difficulty", "dependency"],
+        ["BattleEngine", "ProblemGenerator", "association"],
+        ["BattleEngine", "Player", "composition"],
+        ["BattleEngine", "Opponent", "composition"],
+        ["BattleEngine", "MathProblem", "association"],
+        ["BattleEngine", "Move", "dependency"],
+        ["BattleEngine", "BattleOutcome", "association"],
+        ["UserRepository", "UserProfile", "association"],
+        ["BattleHistoryRepository", "BattleOutcome", "dependency"],
+        ["LeaderboardService", "LeaderboardEntry", "association"],
+        ["LeaderboardService", "UserProfile", "dependency"],
+        ["LeaderboardCategory", "LeaderboardEntry", "dependency"],
+        ["Main", "GameWindow", "association"],
+        ["Main", "UserRepository", "association"],
+        ["Main", "BattleHistoryRepository", "association"],
+        ["GameWindow", "BackgroundMusicPlayer", "composition"],
+        ["GameWindow", "UserRepository", "association"],
+        ["GameWindow", "BattleHistoryRepository", "association"],
+        ["GameWindow", "LoginPanel", "dependency"],
+        ["GameWindow", "HomePanel", "dependency"],
+        ["GameWindow", "BattlePanel", "dependency"],
+        ["GameWindow", "ResultPanel", "dependency"],
+        ["GameWindow", "DashboardPanel", "dependency"],
+        ["GameWindow", "LeaderboardPanel", "dependency"],
+        ["GameWindow", "HistoryPanel", "dependency"],
+        ["LoginPanel", "UserRepository", "association"],
+        ["HomePanel", "LevelPathPanel", "composition"],
+        ["BattlePanel", "BattleEngine", "association"],
+        ["BattlePanel", "BattleArenaPanel", "composition"],
+        ["BattlePanel", "MathPromptDialog", "dependency"],
+        ["BattlePanel", "BattleResultMetrics", "dependency"],
+        ["BattleArenaPanel", "Move", "dependency"],
+        ["ResultPanel", "BattleOutcome", "association"],
+        ["ResultPanel", "BattleStats", "association"],
+        ["ResultPanel", "BattleResultMetrics", "association"],
+        ["LeaderboardPanel", "LeaderboardService", "association"]
+      ];
+
+      const board = document.getElementById("board");
+      const workspace = document.getElementById("workspace");
+      const viewport = document.getElementById("viewport");
+      const laneLayer = document.getElementById("lane-layer");
+      const nodeLayer = document.getElementById("node-layer");
+      const edgeLayer = document.getElementById("edge-layer");
+      const nodeElements = new Map();
+      const initialPositions = new Map();
+      let zoom = 0.72;
+
+      function addSection(node, title, members) {
+        if (!members || members.length === 0) {
+          return;
+        }
+        const section = document.createElement("div");
+        section.className = "node-section";
+        const label = document.createElement("div");
+        label.className = "section-label";
+        label.textContent = title;
+        section.appendChild(label);
+        members.forEach((member) => {
+          const row = document.createElement("div");
+          row.className = "member";
+          row.textContent = member;
+          section.appendChild(row);
+        });
+        node.appendChild(section);
+      }
+
+      function createNode(data) {
+        const element = document.createElement("section");
+        element.className = "uml-node";
+        element.id = `class-${data.id}`;
+        element.setAttribute("role", "group");
+        element.setAttribute("aria-label", `${data.name} UML class`);
+        const left = laneLeft[data.pkg] + 12;
+        const top = startTop;
+        element.style.left = `${left}px`;
+        element.style.top = `${top}px`;
+
+        const title = document.createElement("div");
+        title.className = "node-header";
+        title.title = "Drag to move this class and its connectors";
+        if (data.type) {
+          const stereotype = document.createElement("span");
+          stereotype.className = "stereotype";
+          stereotype.textContent = `«${data.type}»`;
+          title.appendChild(stereotype);
+        }
+        const name = document.createElement("span");
+        name.className = "node-name";
+        name.textContent = data.name;
+        title.appendChild(name);
+        element.appendChild(title);
+        addSection(element, "Attributes", data.fields);
+        addSection(element, "Operations", data.methods);
+        nodeLayer.appendChild(element);
+        nodeElements.set(data.id, element);
+        enableDragging(element, title);
+      }
+
+      function layoutColumns() {
+        const nextTop = new Map();
+        nodes.forEach((data) => {
+          const element = nodeElements.get(data.id);
+          const left = laneLeft[data.pkg] + 12;
+          const top = nextTop.get(data.pkg) ?? startTop;
+          element.style.left = `${left}px`;
+          element.style.top = `${top}px`;
+          initialPositions.set(data.id, { left, top });
+          nextTop.set(data.pkg, top + element.offsetHeight + 18);
+        });
+      }
+
+      function enableDragging(element, handle) {
+        let drag = null;
+        handle.addEventListener("pointerdown", (event) => {
+          if (event.button !== 0) {
+            return;
+          }
+          event.preventDefault();
+          const left = element.offsetLeft;
+          const top = element.offsetTop;
+          drag = { pointerId: event.pointerId, x: event.clientX, y: event.clientY, left, top };
+          handle.setPointerCapture(event.pointerId);
+          element.classList.add("dragging");
+        });
+
+        handle.addEventListener("pointermove", (event) => {
+          if (!drag || drag.pointerId !== event.pointerId) {
+            return;
+          }
+          const left = drag.left + (event.clientX - drag.x) / zoom;
+          const top = drag.top + (event.clientY - drag.y) / zoom;
+          element.style.left = `${Math.max(0, Math.min(boardWidth - element.offsetWidth, left))}px`;
+          element.style.top = `${Math.max(42, Math.min(boardHeight - element.offsetHeight, top))}px`;
+          renderEdges();
+        });
+
+        const endDrag = (event) => {
+          if (!drag || drag.pointerId !== event.pointerId) {
+            return;
+          }
+          drag = null;
+          element.classList.remove("dragging");
+        };
+        handle.addEventListener("pointerup", endDrag);
+        handle.addEventListener("pointercancel", endDrag);
+      }
+
+      function renderLanes() {
+        packages.forEach((name, index) => {
+          const lane = document.createElement("div");
+          lane.className = "package-lane";
+          lane.style.left = `${laneLeft[index]}px`;
+          const title = document.createElement("span");
+          title.className = "package-title";
+          title.textContent = name;
+          lane.appendChild(title);
+          laneLayer.appendChild(lane);
+        });
+      }
+
+      function renderEdges() {
+        edgeLayer.replaceChildren();
+        edges.forEach(([sourceId, targetId, type]) => {
+          const source = nodeElements.get(sourceId);
+          const target = nodeElements.get(targetId);
+          if (!source || !target) {
+            return;
+          }
+          const sx = source.offsetLeft + source.offsetWidth / 2;
+          const sy = source.offsetTop + source.offsetHeight / 2;
+          const tx = target.offsetLeft + target.offsetWidth / 2;
+          const ty = target.offsetTop + target.offsetHeight / 2;
+          const horizontal = Math.abs(tx - sx) >= Math.abs(ty - sy);
+          let x1;
+          let y1;
+          let x2;
+          let y2;
+          let c1x;
+          let c1y;
+          let c2x;
+          let c2y;
+
+          if (horizontal) {
+            const direction = tx >= sx ? 1 : -1;
+            x1 = sx + direction * source.offsetWidth / 2;
+            y1 = sy;
+            x2 = tx - direction * target.offsetWidth / 2;
+            y2 = ty;
+            c1x = x1 + direction * 42;
+            c1y = y1;
+            c2x = x2 - direction * 42;
+            c2y = y2;
+          } else {
+            const direction = ty >= sy ? 1 : -1;
+            x1 = sx;
+            y1 = sy + direction * source.offsetHeight / 2;
+            x2 = tx;
+            y2 = ty - direction * target.offsetHeight / 2;
+            c1x = x1;
+            c1y = y1 + direction * 42;
+            c2x = x2;
+            c2y = y2 - direction * 42;
+          }
+
+          const path = document.createElementNS("http://www.w3.org/2000/svg", "path");
+          path.setAttribute("class", `connector ${type}`);
+          path.setAttribute("d", `M ${x1} ${y1} C ${c1x} ${c1y}, ${c2x} ${c2y}, ${x2} ${y2}`);
+          if (type === "inheritance") {
+            path.setAttribute("marker-end", "url(#inheritance-marker)");
+          } else if (type === "composition") {
+            path.setAttribute("marker-start", "url(#composition-marker)");
+            path.setAttribute("marker-end", "url(#association-marker)");
+          } else if (type === "association") {
+            path.setAttribute("marker-end", "url(#association-marker)");
+          } else {
+            path.setAttribute("marker-end", "url(#association-marker)");
+          }
+          edgeLayer.appendChild(path);
+        });
+      }
+
+      function applyZoom(nextZoom) {
+        zoom = Math.max(0.45, Math.min(1.15, nextZoom));
+        board.style.transform = `scale(${zoom})`;
+        workspace.style.width = `${boardWidth * zoom}px`;
+        workspace.style.height = `${boardHeight * zoom}px`;
+        document.getElementById("zoom-level").textContent = `${Math.round(zoom * 100)}%`;
+      }
+
+      function fitToView() {
+        const horizontalFit = (viewport.clientWidth - 40) / boardWidth;
+        const verticalFit = (viewport.clientHeight - 40) / boardHeight;
+        applyZoom(Math.min(1, horizontalFit, verticalFit));
+        viewport.scrollTop = 0;
+        viewport.scrollLeft = 0;
+      }
+
+      document.getElementById("zoom-in").addEventListener("click", () => applyZoom(zoom + 0.1));
+      document.getElementById("zoom-out").addEventListener("click", () => applyZoom(zoom - 0.1));
+      document.getElementById("fit").addEventListener("click", fitToView);
+      document.getElementById("reset").addEventListener("click", () => {
+        nodeElements.forEach((element, id) => {
+          const position = initialPositions.get(id);
+          element.style.left = `${position.left}px`;
+          element.style.top = `${position.top}px`;
+        });
+        fitToView();
+        renderEdges();
+      });
+
+      renderLanes();
+      nodes.slice().sort((left, right) => left.pkg - right.pkg || left.row - right.row)
+        .forEach(createNode);
+      layoutColumns();
+      applyZoom(zoom);
+      renderEdges();
+      window.addEventListener("resize", renderEdges);
+    })();
+  </script>
+</body>
+</html>

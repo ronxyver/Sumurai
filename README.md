@@ -348,7 +348,8 @@ Sumurai/
 │           ├── player/player_spritesheet_2560x1440.png
 │           └── emperor_spritesheet_2560x1440.png
 ├── data/                    # Runtime account and battle-history files (ignored)
-├── docs/                    # Project proposal, file map, and blueprint
+├── docs/                    # Proposal, file map, blueprint, interactive UML
+│   └── uml.html              # Draggable class diagram (open in a browser)
 ├── lib/                     # MP3 decoder jars and LGPL-2.1 license notice
 ├── src/com/sumurai/
 │   ├── Main.java
@@ -368,6 +369,10 @@ Sumurai/
 
 The diagram shows the main domain fields and APIs, inheritance, and the links
 between the engine, GUI, and persistence services.
+
+For a movable version with draggable class boxes and connectors that follow
+them, open the [interactive UML diagram](docs/uml.html) in a browser. The
+Mermaid diagram below remains available as a static overview.
 
 ```mermaid
 classDiagram
@@ -716,22 +721,79 @@ forfeiting always result in defeat, regardless of remaining HP.
 
 ### UI Screenshot Assets
 
-The current captures are stored under
-[`assets/images/Screenshots/`](assets/images/Screenshots/). They are linked
-instead of embedded inline because they include account-specific demo content.
+The screenshots below are embedded so the screens are visible in this guide.
+Some captures show demo-account names, battle history, and profile statistics;
+these values are examples, not defaults for a new player.
 
-| Screen | Capture |
-| --- | --- |
-| Login | [LoginUI.png](assets/images/Screenshots/LoginUI.png) |
-| Home and Journey | [HomePageUI.png](assets/images/Screenshots/HomePageUI.png) |
-| Battle: Apprentice | [PlayerVsApprentice.png](assets/images/Screenshots/PlayerVsApprentice.png) |
-| Battle: Ronin | [PlayerVsRonin.png](assets/images/Screenshots/PlayerVsRonin.png) |
-| Battle: Shogun | [PlayerVsShogun.png](assets/images/Screenshots/PlayerVsShogun.png) |
-| Battle: Emperor | [PlayerVsEmperor.png](assets/images/Screenshots/PlayerVsEmperor.png) |
-| Battle results | [BattleResult.png](assets/images/Screenshots/BattleResult.png) |
-| Dashboard | [DashboardUI.png](assets/images/Screenshots/DashboardUI.png) |
-| History | [HistoryUI.png](assets/images/Screenshots/HistoryUI.png) |
-| Leaderboard | [LeaderboardsUI.png](assets/images/Screenshots/LeaderboardsUI.png) |
+### Login
+
+Sign in with an existing account, register a new account, or choose **PLAY AS
+GUEST** to enter without registering.
+
+![Sumurai login screen with sign-in, sign-up, and guest options](assets/images/Screenshots/LoginUI.png)
+
+### Home and Journey
+
+The home screen provides navigation to Journey, Practice, History, Leaderboard,
+Profile, and Exit. The Journey view shows the stage path and a profile summary.
+
+![Journey screen with stage path, navigation, and profile stats](assets/images/Screenshots/HomePageUI.png)
+
+### Battle: Apprentice
+
+The Level 1 Apprentice battle shows the health bars, timer, math prompt, six
+combat moves, battle log, and Home and Forfeit controls.
+
+![Battle screen against the Apprentice](assets/images/Screenshots/PlayerVsApprentice.png)
+
+### Battle: Ronin
+
+The Level 26 Ronin battle demonstrates a comparison question, the answer
+countdown, health bars, available moves, and the battle log.
+
+![Battle screen against the Ronin](assets/images/Screenshots/PlayerVsRonin.png)
+
+### Battle: Shogun
+
+The Level 61 Shogun battle shows a fraction-simplification question and the
+combat interface, including active move choices and status indicators.
+
+![Battle screen against the Shogun](assets/images/Screenshots/PlayerVsShogun.png)
+
+### Battle: Emperor
+
+The Level 100 Emperor battle shows the highest-stage opponent, health bars,
+combat moves, and active shield and buff indicators.
+
+![Battle screen against the Emperor](assets/images/Screenshots/PlayerVsEmperor.png)
+
+### Battle Results
+
+The results screen presents the victory state, star rating, remaining time,
+and options to continue, replay, or return home.
+
+![Victory results screen](assets/images/Screenshots/BattleResult.png)
+
+### Dashboard
+
+The dashboard summarizes battles, wins and losses, answer accuracy, rank, level,
+experience, and progress toward the next level.
+
+![Player dashboard with combat and progression statistics](assets/images/Screenshots/DashboardUI.png)
+
+### History
+
+The history screen lists recent battle outcomes, turn counts, and completion
+timestamps.
+
+![Recent battle history](assets/images/Screenshots/HistoryUI.png)
+
+### Leaderboard
+
+The leaderboard can be sorted by highest level, best accuracy, or fastest
+average time, and shows each player's rank and statistics.
+
+![Leaderboard with player ranks and statistics](assets/images/Screenshots/LeaderboardsUI.png)
 
 No pre-loaded account is required for a presentation. If you demonstrate
 account registration, the repositories create runtime files in `data/`.

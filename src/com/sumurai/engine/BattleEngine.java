@@ -1,4 +1,3 @@
-// OWNER: Ron Xyver Atienza
 package com.sumurai.engine;
 
 import com.sumurai.model.Apprentice;

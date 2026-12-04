@@ -302,7 +302,7 @@ Sumurai/
 
 ### 📐 Architecture & Class Diagram
 
-> 💡 **Interactive Version:** Open [`docs/uml.html`](docs/uml.html) in any browser for draggable class boxes and dynamic connectors.
+> 💡 **Interactive Version:** Download and run [`docs/uml.html`](docs/uml.html) in any browser for draggable class boxes and dynamic connectors.
 
 ```mermaid
 classDiagram

@@ -66,6 +66,7 @@ progress through a 100-stage Journey.
 - Fighters face one another from very close lanes, with noticeable sprite
   overlap; Emperor appears in Journey stages 81–100
 - A centralized parchment, crimson, gold, and navy theme for panels and Swing controls
+- Borderless main game window and dialogs; all game screens share the frame
 
 ---
 
@@ -712,7 +713,10 @@ the selected move; an incorrect answer does not apply the move's effect or
 trigger an immediate counterattack. Opponent moves run independently on a
 level-scaled timer. Winning requires reducing opponent HP to zero. Winning a
 Journey stage awards experience and unlocks the next stage. Timeout and
-forfeiting always result in defeat, regardless of remaining HP.
+forfeiting always result in defeat, regardless of remaining HP. The game
+screens share a borderless window with no minimize, maximize, or close buttons;
+the timed prompt and message dialogs are also borderless. Use Home's **Exit**
+action or **Alt+F4** to close the application.
 
 ### UI Screenshot Assets
 

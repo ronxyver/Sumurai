@@ -334,9 +334,14 @@ Sumurai/
 │   │   ├── Mysterious Kyoto (edited).mp3
 │   │   └── Shamisen Samurai Rock (edited).mp3
 │   ├── fonts/
+│   │   └── YoruKaze-WpYa9.otf
 │   ├── gifs/
-│   └── images/              # Backgrounds, character sprites, move animations
-│       └── sprites/          # One 2560×1440, 9×16 sheet per fighter
+│   │   └── Ink-WashRoninInFallingLeaves.gif
+│   └── images/
+│       ├── Ink-WashRoninInFallingLeaves.gif
+│       ├── katana.png
+│       ├── Screenshots/     # Captured UI examples linked below
+│       └── sprites/         # One 2560×1440, 9×16 sheet per fighter
 │           ├── apprentice/apprentice_spritesheet_2560x1440.png
 │           ├── ronin/ronin_spritesheet_2560x1440.png
 │           ├── shogun/shogun_spritesheet_2560x1440.png
@@ -345,7 +350,6 @@ Sumurai/
 ├── data/                    # Runtime account and battle-history files (ignored)
 ├── docs/                    # Project proposal, file map, and blueprint
 ├── lib/                     # MP3 decoder jars and LGPL-2.1 license notice
-├── screenshots/
 ├── src/com/sumurai/
 │   ├── Main.java
 │   ├── engine/              # BattleEngine, ProblemGenerator
@@ -710,9 +714,24 @@ level-scaled timer. Winning requires reducing opponent HP to zero. Winning a
 Journey stage awards experience and unlocks the next stage. Timeout and
 forfeiting always result in defeat, regardless of remaining HP.
 
-### Login Screen
+### UI Screenshot Assets
 
-![Sumurai login screen](screenshots/LoginUI_v1.png)
+The current captures are stored under
+[`assets/images/Screenshots/`](assets/images/Screenshots/). They are linked
+instead of embedded inline because they include account-specific demo content.
+
+| Screen | Capture |
+| --- | --- |
+| Login | [LoginUI.png](assets/images/Screenshots/LoginUI.png) |
+| Home and Journey | [HomePageUI.png](assets/images/Screenshots/HomePageUI.png) |
+| Battle: Apprentice | [PlayerVsApprentice.png](assets/images/Screenshots/PlayerVsApprentice.png) |
+| Battle: Ronin | [PlayerVsRonin.png](assets/images/Screenshots/PlayerVsRonin.png) |
+| Battle: Shogun | [PlayerVsShogun.png](assets/images/Screenshots/PlayerVsShogun.png) |
+| Battle: Emperor | [PlayerVsEmperor.png](assets/images/Screenshots/PlayerVsEmperor.png) |
+| Battle results | [BattleResult.png](assets/images/Screenshots/BattleResult.png) |
+| Dashboard | [DashboardUI.png](assets/images/Screenshots/DashboardUI.png) |
+| History | [HistoryUI.png](assets/images/Screenshots/HistoryUI.png) |
+| Leaderboard | [LeaderboardsUI.png](assets/images/Screenshots/LeaderboardsUI.png) |
 
 No pre-loaded account is required for a presentation. If you demonstrate
 account registration, the repositories create runtime files in `data/`.

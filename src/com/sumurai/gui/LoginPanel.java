@@ -580,7 +580,7 @@ public final class LoginPanel extends JPanel {
         String username = usernameField.getText().trim();
         char[] password = passwordField.getPassword();
         if (username.isEmpty() || password.length == 0) {
-            JOptionPane.showMessageDialog(this, "Enter a username and password.");
+            ThemeManager.showMessageDialog(this, "Enter a username and password.");
             Arrays.fill(password, '\0');
             return;
         }
@@ -602,7 +602,7 @@ public final class LoginPanel extends JPanel {
                 try {
                     UserProfile profile = get();
                     if (profile == null) {
-                        JOptionPane.showMessageDialog(LoginPanel.this,
+                        ThemeManager.showMessageDialog(LoginPanel.this,
                                 "Account not found or password is incorrect. Sign up or play as a guest.");
                         return;
                     }
@@ -629,6 +629,6 @@ public final class LoginPanel extends JPanel {
     }
 
     private void showError(String message) {
-        JOptionPane.showMessageDialog(this, message, "Account error", JOptionPane.ERROR_MESSAGE);
+        ThemeManager.showMessageDialog(this, message, "Account error", JOptionPane.ERROR_MESSAGE);
     }
 }

@@ -53,9 +53,10 @@ public final class GameWindow extends JFrame {
 
     public GameWindow(UserRepository users, BattleHistoryRepository history) {
         super("SUMURAI");
+        setUndecorated(true);
         this.userRepository = Objects.requireNonNull(users, "users");
         this.historyRepository = Objects.requireNonNull(history, "history");
-        this.backgroundMusic = new BackgroundMusicPlayer(message -> JOptionPane.showMessageDialog(
+        this.backgroundMusic = new BackgroundMusicPlayer(message -> ThemeManager.showMessageDialog(
                 this, message, "Background music error", JOptionPane.ERROR_MESSAGE));
         ThemeManager.applyApplicationTheme();
         setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
@@ -329,6 +330,6 @@ public final class GameWindow extends JFrame {
     }
 
     private void showError(String message) {
-        JOptionPane.showMessageDialog(this, message, "Sumurai error", JOptionPane.ERROR_MESSAGE);
+        ThemeManager.showMessageDialog(this, message, "Sumurai error", JOptionPane.ERROR_MESSAGE);
     }
 }

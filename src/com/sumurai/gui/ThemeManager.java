@@ -2,10 +2,21 @@
 package com.sumurai.gui;
 
 import javax.swing.ImageIcon;
+import javax.swing.JDialog;
+import javax.swing.JOptionPane;
+import javax.swing.JRootPane;
+import javax.swing.KeyStroke;
+import javax.swing.SwingUtilities;
 import javax.swing.UIManager;
 import java.awt.Color;
+import java.awt.Component;
+import java.awt.Dialog;
 import java.awt.Font;
 import java.awt.Insets;
+import java.awt.Window;
+import java.awt.event.KeyEvent;
+import java.awt.event.WindowAdapter;
+import java.awt.event.WindowEvent;
 import java.net.URL;
 
 public final class ThemeManager {
@@ -99,6 +110,57 @@ public final class ThemeManager {
         UIManager.put("ToolTip.foreground", TEXT);
         UIManager.put("InternalFrame.background", BACKGROUND);
         UIManager.put("Button.margin", new Insets(8, 14, 8, 14));
+    }
+
+    public static void showMessageDialog(Component parent, Object message) {
+        showMessageDialog(parent, message, "Sumurai", JOptionPane.PLAIN_MESSAGE);
+    }
+
+    public static void showMessageDialog(Component parent, Object message,
+                                         String title, int messageType) {
+        showOptionDialog(parent, message, title, JOptionPane.DEFAULT_OPTION, messageType);
+    }
+
+    public static int showConfirmDialog(Component parent, Object message,
+                                        String title, int optionType) {
+        Object value = showOptionDialog(parent, message, title, optionType,
+                JOptionPane.QUESTION_MESSAGE);
+        return value instanceof Integer
+                ? ((Integer) value).intValue()
+                : JOptionPane.CLOSED_OPTION;
+    }
+
+    private static Object showOptionDialog(Component parent, Object message, String title,
+                                           int optionType, int messageType) {
+        Window owner = parent == null ? null : SwingUtilities.getWindowAncestor(parent);
+        JOptionPane optionPane = new JOptionPane(message, messageType, optionType);
+        JDialog dialog = new JDialog(owner, title, Dialog.ModalityType.APPLICATION_MODAL);
+        dialog.setUndecorated(true);
+        dialog.setDefaultCloseOperation(JDialog.DISPOSE_ON_CLOSE);
+        dialog.setContentPane(optionPane);
+        optionPane.addPropertyChangeListener(event -> {
+            if (dialog.isVisible()
+                    && JOptionPane.VALUE_PROPERTY.equals(event.getPropertyName())
+                    && event.getNewValue() != JOptionPane.UNINITIALIZED_VALUE) {
+                dialog.setVisible(false);
+            }
+        });
+        dialog.addWindowListener(new WindowAdapter() {
+            @Override
+            public void windowGainedFocus(WindowEvent event) {
+                optionPane.selectInitialValue();
+            }
+        });
+        dialog.getRootPane().registerKeyboardAction(
+                event -> optionPane.setValue(JOptionPane.CLOSED_OPTION),
+                KeyStroke.getKeyStroke(KeyEvent.VK_ESCAPE, 0),
+                JRootPane.WHEN_IN_FOCUSED_WINDOW);
+        dialog.pack();
+        dialog.setLocationRelativeTo(parent);
+        dialog.setVisible(true);
+        Object value = optionPane.getValue();
+        dialog.dispose();
+        return value;
     }
 
     public static Font headingFont(float size) {

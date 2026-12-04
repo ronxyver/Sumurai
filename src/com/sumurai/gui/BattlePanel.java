@@ -824,7 +824,7 @@ public final class BattlePanel extends JPanel {
             return;
         }
         pauseTimers();
-        int choice = JOptionPane.showConfirmDialog(this,
+        int choice = ThemeManager.showConfirmDialog(this,
                 "Forfeit this battle?", "Forfeit", JOptionPane.YES_NO_OPTION);
         if (choice == JOptionPane.YES_OPTION && !finished) {
             appendLog("You forfeited the battle.");
@@ -839,7 +839,7 @@ public final class BattlePanel extends JPanel {
             return;
         }
         pauseTimers();
-        int choice = JOptionPane.showConfirmDialog(this,
+        int choice = ThemeManager.showConfirmDialog(this,
                 "Leave the battle and return Home? This battle will not be recorded.",
                 "Return Home", JOptionPane.YES_NO_OPTION);
         if (choice == JOptionPane.YES_OPTION && !finished) {

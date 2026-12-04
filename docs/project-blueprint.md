@@ -199,11 +199,20 @@ Storage owns filesystem access. Repository methods report I/O errors; they must 
 Swing components display state and forward user actions; game rules stay in `engine/`.
 
 #### `GameWindow.java` — screen navigation
-- **Responsibility:** Own the main frame, shared services, and screen navigation.
-- **Key fields:** `CardLayout cardLayout`, `JPanel screens`, `UserRepository userRepository`, `BattleHistoryRepository historyRepository`, and in-memory guest battle history.
+- **Responsibility:** Own the main frame, shared services, screen navigation, and background soundtrack selection.
+- **Key fields:** `CardLayout cardLayout`, `JPanel screens`, `BackgroundMusicPlayer backgroundMusic`, `UserRepository userRepository`, `BattleHistoryRepository historyRepository`, and in-memory guest battle history.
 - **Key methods:** `GameWindow(UserRepository users, BattleHistoryRepository history)`, `void showLogin()`, `void showHome(UserProfile profile)`, `void showBattle(UserProfile profile, Opponent opponent)`, `void showResults(BattleOutcome outcome)`.
 - **Guest history:** A new guest session starts with an empty list; battles from that session are held in memory and are not loaded from or saved to the history repository.
-- **Dependencies:** All screen panels, repositories, engine, and relevant model classes.
+- **Audio lifecycle:** Login and Home select system music. Battle entry selects battle music, which remains active through the result page. Returning Home selects system music. Window closing releases the player.
+- **Dependencies:** All screen panels, repositories, engine, `BackgroundMusicPlayer`, and relevant model classes.
+
+#### `BackgroundMusicPlayer.java` — looping soundtrack playback
+- **Responsibility:** Load and continuously loop the system and battle MP3 tracks without tying playback to button events or individual screens.
+- **Tracks:** `assets/audio/Mysterious Kyoto (edited).mp3` for non-battle screens and `assets/audio/Shamisen Samurai Rock (edited).mp3` for battles and their result page.
+- **Key methods:** `void playSystemMusic()`, `void playBattleMusic()`, `void close()`.
+- **Dependencies:** Java Sound (`javax.sound.sampled`), Swing error reporting, `MP3SPI`, `JLayer`, and `tritonus-share`.
+- **Playback contract:** Decode to PCM and open a `Clip` on a dedicated worker; loop with `Clip.LOOP_CONTINUOUSLY`. Repeating a request for the current track does not restart it. New requests invalidate pending decodes, and closing the application stops the active clip and executor. Missing files, decoder failures, and unavailable audio lines are reported to the user.
+- **Bundled libraries:** `lib/mp3spi-1.9.5.4.jar`, `lib/jlayer-1.0.1.4.jar`, and `lib/tritonus-share-0.3.7.4.jar` (LGPL-2.1).
 
 #### `LoginPanel.java` — sign-in and guest entry
 - **Responsibility:** Collect credentials for sign-in/registration and report successful sign-in, registration, or guest entry to the window.

@@ -10,6 +10,9 @@
 “Hello, our project is Sumurai, a Java Swing math-combat game. We wanted to
 make arithmetic practice more interactive. A player solves a math problem to
 use a move, and victories help them progress through a 100-stage Journey.
+The system soundtrack starts automatically and loops. Entering battle switches
+to the battle soundtrack, which continues through the result screen; returning
+Home switches back to the system soundtrack.
 All five fighters use generated 16-frame sprite-sheet animations, enlarged to
 240 pixels with nearest-neighbor scaling so the pixel art remains crisp. Their
 frames are cached for reuse, and the fighters stand close enough to overlap a
@@ -79,9 +82,10 @@ its effect charges are used and that minimum cooldown has passed.”
 
 “We use JDK 25, including Swing for the interface, `java.math` for exact
 fraction and decimal conversions, Java file APIs for local saves, and the
-built-in cryptography APIs for PBKDF2 password hashing. We have no third-party
-Java dependencies, so there is no Maven or Gradle setup. The project can be
-compiled with `javac` and run with `java`.”
+built-in cryptography APIs for PBKDF2 password hashing. Java Sound plays the
+music; bundled MP3SPI, JLayer, and Tritonus libraries decode the MP3 tracks.
+The project can still be compiled with `javac` and run with `java`; Maven and
+Gradle are not required.”
 
 ## Live Demo — Slide 7
 

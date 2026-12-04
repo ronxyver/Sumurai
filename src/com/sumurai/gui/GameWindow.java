@@ -18,6 +18,7 @@ import javax.swing.SwingWorker;
 import java.awt.BorderLayout;
 import java.awt.CardLayout;
 import java.awt.Dimension;
+import java.awt.event.WindowAdapter;
 import java.awt.event.WindowEvent;
 import java.time.Instant;
 import java.util.ArrayList;
@@ -40,6 +41,7 @@ public final class GameWindow extends JFrame {
     private final JPanel screens = new JPanel(cardLayout);
     private final Map<String, JPanel> screenByName = new HashMap<String, JPanel>();
     private final List<String> guestBattleHistory = new ArrayList<String>();
+    private final BackgroundMusicPlayer backgroundMusic;
     private final UserRepository userRepository;
     private final BattleHistoryRepository historyRepository;
     private UserProfile currentProfile;
@@ -53,6 +55,8 @@ public final class GameWindow extends JFrame {
         super("SUMURAI");
         this.userRepository = Objects.requireNonNull(users, "users");
         this.historyRepository = Objects.requireNonNull(history, "history");
+        this.backgroundMusic = new BackgroundMusicPlayer(message -> JOptionPane.showMessageDialog(
+                this, message, "Background music error", JOptionPane.ERROR_MESSAGE));
         ThemeManager.applyApplicationTheme();
         setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
         setMinimumSize(new Dimension(850, 620));
@@ -62,14 +66,22 @@ public final class GameWindow extends JFrame {
         screens.setBackground(ThemeManager.backgroundColor());
         getContentPane().setLayout(new BorderLayout());
         getContentPane().add(screens, BorderLayout.CENTER);
+        addWindowListener(new WindowAdapter() {
+            @Override
+            public void windowClosing(WindowEvent event) {
+                backgroundMusic.close();
+            }
+        });
         showLogin();
     }
 
     public void showLogin() {
+        backgroundMusic.playSystemMusic();
         showCard(LOGIN, new LoginPanel(userRepository, this::showHome));
     }
 
     public void showHome(UserProfile profile) {
+        backgroundMusic.playSystemMusic();
         UserProfile selectedProfile = Objects.requireNonNull(profile, "profile");
         if (selectedProfile.isGuest() && selectedProfile != currentProfile) {
             guestBattleHistory.clear();
@@ -164,6 +176,7 @@ public final class GameWindow extends JFrame {
                 "Level " + level + ": " + opponent.getName(),
                 "Difficulty: " + difficultyForLevel(level)
         );
+        backgroundMusic.playBattleMusic();
         showCard(BATTLE, battlePanel);
     }
 

@@ -22,6 +22,8 @@
   only Home.
 - A new guest session starts with empty battle history; current-session guest
   results are not persisted.
+- System music starts on launch, battle music starts on battle entry and
+  continues through the result, and returning Home restores the system track.
 - **Source tour:** `src/com/sumurai/Main.java`,
   `src/com/sumurai/gui/GameWindow.java`.
 
@@ -150,8 +152,11 @@ for (int index = 0; index < availableMoves.size(); index++) {
 
 ## Slide 6: External Libraries and Components
 
-The game has **no third-party Java library dependencies**. It uses JDK 25 and
-these imported Java package families:
+The game uses JDK 25 and Java's built-in Swing and Sound APIs. MP3 decoding is
+provided by bundled MP3SPI 1.9.5.4, with JLayer 1.0.1.4 and tritonus-share
+0.3.7.4; these LGPL-2.1 libraries are stored in `lib/`. The project continues
+to build with `javac`; Maven and Gradle are not required. Other imported Java
+package families include:
 
 - `java.awt`, `java.awt.event`, `java.awt.image` — Swing layouts, drawing, and
   input events
@@ -166,14 +171,15 @@ these imported Java package families:
 - `java.time` — battle completion timestamps
 - `java.util`, `java.util.concurrent`, `java.util.function` — collections,
   random problem generation, Swing workers, and callbacks
+- `javax.sound.sampled` — decoded PCM clips and continuous background loops
 - `com.sumurai.*` — the project's own model, engine, storage, leaderboard, and
   GUI packages
 - `ThemeManager` — centralizes the parchment, crimson, gold, navy, and ink
   Swing defaults so standard controls match the dojo-style custom panels
 
 **Development tools:** `javac` and `java` from JDK 25; PowerShell commands in
-the documented build instructions; VS Code is optional. No Maven or Gradle
-build is required.
+the documented build instructions; VS Code is optional. The decoder jars are
+bundled, so no Maven or Gradle build is required.
 
 ## Slide 7: Live Demo Scenarios
 
@@ -196,6 +202,9 @@ build is required.
   used.
 - The **History** navigation option opens a dedicated recent-battles screen
   instead of displaying battle records in a popup dialog.
+- The system soundtrack loops from launch. Starting a battle switches to the
+  battle soundtrack, which continues through victory or defeat until Home is
+  selected.
 
 ### Happy Case: Correct answer and winning move
 

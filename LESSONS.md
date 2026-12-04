@@ -98,6 +98,32 @@ remaining seconds. Once the minimum time expires, a still-active Buff or Debuff
 shows an effect status instead of a countdown. The UI timer is stopped together
 with the battle, answer, and opponent timers when the panel is disposed.
 
+## Latest GUI Update: Looping Background Music
+
+`BackgroundMusicPlayer` owns the two music tracks for the lifetime of
+`GameWindow`. It plays `Mysterious Kyoto (edited).mp3` from startup on every
+non-battle screen. Entering a battle switches to `Shamisen Samurai Rock
+(edited).mp3`; showing victory or defeat does not switch tracks, so battle
+music continues through the result page. Returning Home switches back to the
+system track. Both clips use `Clip.LOOP_CONTINUOUSLY`, and repeated screen
+actions do not restart the currently selected track.
+
+The player loads and decodes audio on a dedicated daemon executor so MP3
+decoding and clip creation do not block Swing's Event Dispatch Thread. The
+MP3SPI Java Sound provider, JLayer, and Tritonus convert both files to signed
+16-bit PCM before opening a `Clip`. A request version prevents a slow decode
+from starting an outdated track after a screen transition. Closing the window
+stops the clip and shuts down the worker. Missing files, decoder errors, and
+audio-device failures are reported in a Swing error dialog rather than being
+silently ignored.
+
+Java Sound in the JDK does not itself decode MP3. The bundled
+`lib/mp3spi-1.9.5.4.jar`, `lib/jlayer-1.0.1.4.jar`, and
+`lib/tritonus-share-0.3.7.4.jar` provide that support; their upstream
+Soundlibs distribution identifies them as LGPL-2.1. They are separate jars,
+not shaded into the application, and are included on the runtime classpath.
+The source tracks remain under `assets/audio/`.
+
 ## Latest GUI Update: Generated Character Sprite Sheets
 
 `BattleArenaPanel` looks for each 2560×1440 sheet in either

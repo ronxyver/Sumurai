@@ -52,6 +52,9 @@ progress through a 100-stage Journey.
   that session; older guest records are not loaded or saved
 - Practice battles that do not unlock Journey stages
 - Animated character sprites and a Japanese-inspired Swing interface
+- Two looping MP3 soundtracks: system music starts on launch; battle music
+  takes over in battle and continues through the result page until returning
+  Home
 - All five fighters use their 9×16 sprite sheets with 160×160 frames for idle,
   attacks, support moves, and hurt animations; frames are nearest-neighbor
   scaled to 240×240 in the battle arena and cached for animation reuse
@@ -324,6 +327,9 @@ any unanswered one without recording a turn.
 Sumurai/
 ├── .vscode/                 # Optional editor, launch, and task settings
 ├── assets/
+│   ├── audio/
+│   │   ├── Mysterious Kyoto (edited).mp3
+│   │   └── Shamisen Samurai Rock (edited).mp3
 │   ├── fonts/
 │   ├── gifs/
 │   └── images/              # Backgrounds, character sprites, move animations
@@ -335,11 +341,12 @@ Sumurai/
 │           └── emperor_spritesheet_2560x1440.png
 ├── data/                    # Runtime account and battle-history files (ignored)
 ├── docs/                    # Project proposal, file map, and blueprint
+├── lib/                     # MP3 decoder jars and LGPL-2.1 license notice
 ├── screenshots/
 ├── src/com/sumurai/
 │   ├── Main.java
 │   ├── engine/              # BattleEngine, ProblemGenerator
-│   ├── gui/                 # Swing screens, history, arena, dialogs, theme
+│   ├── gui/                 # Swing screens, audio playback, history, arena, theme
 │   ├── leaderboard/         # Leaderboard categories, entries, service
 │   ├── model/               # Characters, moves, profiles, stats, problem types
 │   └── storage/             # UserRepository, BattleHistoryRepository
@@ -563,12 +570,19 @@ classDiagram
         +main(String[])
     }
     class GameWindow {
+        -BackgroundMusicPlayer backgroundMusic
         -UserRepository userRepository
         -BattleHistoryRepository historyRepository
         -UserProfile currentProfile
         +showLogin()
         +showHome(UserProfile)
         +showResults(BattleOutcome)
+    }
+    class BackgroundMusicPlayer {
+        -Clip activeClip
+        ~playSystemMusic()
+        ~playBattleMusic()
+        ~close()
     }
     class BattlePanel {
         -BattleEngine battleEngine
@@ -614,6 +628,7 @@ classDiagram
         +getTop(LeaderboardCategory, int)
     }
     Main ..> GameWindow
+    GameWindow *-- BackgroundMusicPlayer
     GameWindow ..> UserRepository
     GameWindow ..> BattleHistoryRepository
     GameWindow ..> LoginPanel
@@ -641,9 +656,14 @@ classDiagram
 ### Requirements
 
 - JDK 25 (includes the Java compiler, runtime, Swing, and required Java APIs)
+- Bundled MP3 decoder jars in `lib/` (MP3SPI, JLayer, and Tritonus; LGPL-2.1;
+  see [lib/README.md](lib/README.md) and [the included license](lib/LICENSE-LGPL-2.1.txt))
 - Visual Studio Code is optional; the repository includes launch and task
   configurations under `.vscode/`
-- No third-party Java libraries, Maven, or Gradle are required
+- No Maven or Gradle installation is required
+- Keep the provided soundtrack files at
+  `assets/audio/Mysterious Kyoto (edited).mp3` and
+  `assets/audio/Shamisen Samurai Rock (edited).mp3`
 
 ### Compile and Launch
 
@@ -655,12 +675,15 @@ $ErrorActionPreference = 'Stop'
 New-Item -ItemType Directory -Force out | Out-Null
 $sources = Get-ChildItem -Path src\com\sumurai -Recurse -Filter *.java |
     ForEach-Object { $_.FullName }
-javac --release 25 -encoding UTF-8 -d out $sources
+javac --release 25 -encoding UTF-8 -cp 'lib\*' -d out $sources
 if ($LASTEXITCODE -ne 0) { throw 'Java compilation failed.' }
 New-Item -ItemType Directory -Force out\images | Out-Null
 Copy-Item -Recurse -Force assets\images\* out\images
-java -cp out com.sumurai.Main
+java -cp 'out;lib\*' com.sumurai.Main
 ```
+
+The application loads the MP3 files relative to the repository root. Start the
+program from that directory so the audio assets can be found.
 
 For the optional all-stages-unlocked `admin` account, set
 `SUMURAI_ADMIN_PASSWORD` in the launching environment before starting the game.

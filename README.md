@@ -19,6 +19,8 @@ progress through a 100-stage Journey.
   Journey stage, and division questions remain exact
 - Every move click generates a fresh problem; replacing an unanswered question
   does not consume a turn
+- Each selected move gives the player 10 seconds to answer. Letting the prompt
+  expire uses no move, records no answer, and consumes no turn
 - Journey progression with locked stages and level-scaled questions/opponents
 - A winding 100-stage path that focuses the latest unlocked stage and supports
   scrolling or dragging from stage nodes and labels
@@ -37,8 +39,9 @@ progress through a 100-stage Journey.
   counterattacks; opponents act independently on their timer
 - Defeats show gold Retry Level and Home buttons; retries reset opponent HP,
   Shield, and timed effects
-- Battle navigation returns Home; the Home screen has an Exit button, while
-  Dashboard provides only Home
+- Leaving a battle through Home requires confirmation and does not record that
+  battle; forfeiting ends the battle as a defeat and is recorded
+- The Home screen has an Exit button, while Dashboard provides only Home
 - Battle status chips show remaining Buff/Debuff attack counts
 - Timed battles with health, shield, answer, result, and battle-log displays
 - Battle and animation timers stop when leaving the arena, preventing old

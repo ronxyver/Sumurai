@@ -18,7 +18,9 @@ import javax.swing.SwingWorker;
 import java.awt.BorderLayout;
 import java.awt.CardLayout;
 import java.awt.Dimension;
+import java.awt.event.WindowEvent;
 import java.time.Instant;
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -37,6 +39,7 @@ public final class GameWindow extends JFrame {
     private final CardLayout cardLayout = new CardLayout();
     private final JPanel screens = new JPanel(cardLayout);
     private final Map<String, JPanel> screenByName = new HashMap<String, JPanel>();
+    private final List<String> guestBattleHistory = new ArrayList<String>();
     private final UserRepository userRepository;
     private final BattleHistoryRepository historyRepository;
     private UserProfile currentProfile;
@@ -67,13 +70,18 @@ public final class GameWindow extends JFrame {
     }
 
     public void showHome(UserProfile profile) {
-        this.currentProfile = Objects.requireNonNull(profile, "profile");
+        UserProfile selectedProfile = Objects.requireNonNull(profile, "profile");
+        if (selectedProfile.isGuest() && selectedProfile != currentProfile) {
+            guestBattleHistory.clear();
+        }
+        this.currentProfile = selectedProfile;
         showCard(HOME, new HomePanel(profile,
                 level -> startJourneyBattle(level, false),
                 () -> startJourneyBattle(profile.getHighestUnlockedStage(), true),
                 this::showDashboard,
                 this::showLeaderboard,
-                this::showBattleHistory));
+                this::showBattleHistory,
+                this::exitApplication));
     }
 
     public void showBattle(UserProfile profile, Opponent opponent) {
@@ -173,6 +181,10 @@ public final class GameWindow extends JFrame {
         showCard(DASHBOARD, new DashboardPanel(currentProfile, () -> showHome(currentProfile)));
     }
 
+    private void exitApplication() {
+        dispatchEvent(new WindowEvent(this, WindowEvent.WINDOW_CLOSING));
+    }
+
     private void showLeaderboard() {
         JPanel loading = new JPanel(new BorderLayout());
         loading.setBackground(ThemeManager.backgroundColor());
@@ -207,6 +219,12 @@ public final class GameWindow extends JFrame {
     private void showBattleHistory() {
         if (currentProfile == null) {
             throw new IllegalStateException("Choose a player before viewing battle history.");
+        }
+        if (currentProfile.isGuest()) {
+            showCard(HISTORY, new HistoryPanel(
+                    new ArrayList<String>(guestBattleHistory),
+                    () -> showHome(currentProfile)));
+            return;
         }
         JPanel loading = new JPanel(new BorderLayout());
         loading.setBackground(ThemeManager.backgroundColor());
@@ -244,6 +262,11 @@ public final class GameWindow extends JFrame {
         UserProfile completedProfile = currentProfile;
         int completedTurns = currentBattle.getTurns();
         Instant completedAt = Instant.now();
+        if (completedProfile.isGuest()) {
+            guestBattleHistory.add(outcome.name() + " — " + completedTurns
+                    + " turns — " + completedAt);
+            return;
+        }
         SwingWorker<Void, Void> worker = new SwingWorker<Void, Void>() {
             @Override
             protected Void doInBackground() throws Exception {

@@ -35,6 +35,7 @@ public final class BattleEngine {
                     new SpecialAttack(22),
                     new Heal(18),
                     new Shield(15),
+                    new Buff(5, 3),
                     new Debuff(4, 3)));
 
     private final ProblemGenerator problemGenerator;
@@ -132,6 +133,10 @@ public final class BattleEngine {
             opponent.heal(move.getPower());
         } else if (move instanceof Shield) {
             opponent.addShield(move.getPower());
+        } else if (move instanceof Buff) {
+            Buff buff = (Buff) move;
+            opponentBonusDamage = buff.getMagnitude();
+            opponentBonusDamageTurns = buff.getRemainingTurns();
         } else if (move instanceof Debuff) {
             Debuff debuff = (Debuff) move;
             reducedPlayerDamage = debuff.getMagnitude();
@@ -158,6 +163,7 @@ public final class BattleEngine {
         if (level > player.getProfile().getHighestUnlockedStage()) {
             throw new IllegalArgumentException("That stage is locked.");
         }
+        this.opponent.resetForBattle();
         this.battleLevel = level;
         this.progressionBattle = progressionBattle;
         this.levelScaledQuestions = levelScaledQuestions;
@@ -194,11 +200,6 @@ public final class BattleEngine {
         player.getProfile().getStats().recordAnswer(correct, answerTimeMillis);
         if (correct) {
             applyMove(move);
-        } else {
-            if (move instanceof Heal || move instanceof Shield
-                    || move instanceof Buff || move instanceof Debuff) {
-                applyBackfire(move);
-            }
         }
 
         if (!player.isAlive()) {
@@ -214,15 +215,7 @@ public final class BattleEngine {
 
     public BattleOutcome endBattleByTimeout() {
         ensureBattleActive();
-        BattleOutcome timeoutOutcome;
-        if (player.getHealth() > opponent.getHealth()) {
-            timeoutOutcome = BattleOutcome.PLAYER_WON;
-        } else if (opponent.getHealth() > player.getHealth()) {
-            timeoutOutcome = BattleOutcome.OPPONENT_WON;
-        } else {
-            timeoutOutcome = BattleOutcome.DRAW;
-        }
-        finish(timeoutOutcome);
+        finish(BattleOutcome.OPPONENT_WON);
         return outcome;
     }
 
@@ -291,25 +284,6 @@ public final class BattleEngine {
             reducedOpponentDamageTurns = debuff.getRemainingTurns();
         } else {
             throw new IllegalArgumentException("Unsupported move type: " + move.getClass().getName());
-        }
-    }
-
-    private void applyBackfire(Move move) {
-        if (move instanceof Heal) {
-            opponent.heal(move.getPower());
-        } else if (move instanceof Shield) {
-            opponent.addShield(move.getPower());
-        } else if (move instanceof Buff) {
-            Buff buff = (Buff) move;
-            opponentBonusDamage = buff.getMagnitude();
-            opponentBonusDamageTurns = buff.getRemainingTurns();
-        } else if (move instanceof Debuff) {
-            Debuff debuff = (Debuff) move;
-            reducedPlayerDamage = debuff.getMagnitude();
-            reducedPlayerDamageTurns = debuff.getRemainingTurns();
-        } else {
-            throw new IllegalArgumentException("Unsupported backfire move type: "
-                    + move.getClass().getName());
         }
     }
 

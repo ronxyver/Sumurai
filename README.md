@@ -24,18 +24,26 @@ progress through a 100-stage Journey.
   scrolling or dragging from stage nodes and labels
 - Apprentice, Ronin, Shogun, and Emperor opponents
 - Basic Attack, Special Attack, Shield, Heal, Buff, and Debuff moves
-- Opponents randomly use Basic Attack, Special Attack, Heal, Shield, or Debuff;
-  their first action comes after 3 seconds, then every 10 seconds at stage 1
-  down to every 5 seconds at stage 100
-- Incorrect answers do not trigger immediate counterattacks; incorrect support
-  moves still backfire, while opponents act independently on their timer
+- Opponents randomly use Basic Attack, Special Attack, Heal, Shield, Buff, or
+  Debuff; their first action comes after 3 seconds, then every 10 seconds at
+  stage 1 down to every 5 seconds at stage 100
+- Incorrect answers do not apply move effects or trigger immediate
+  counterattacks; opponents act independently on their timer
+- Defeats show gold Retry Level and Home buttons; retries reset opponent HP,
+  Shield, and timed effects
+- Battle navigation returns Home; the Home screen has an Exit button, while
+  Dashboard provides only Home
+- Battle status chips show remaining Buff/Debuff attack counts
 - Timed battles with health, shield, answer, result, and battle-log displays
 - Battle and animation timers stop when leaving the arena, preventing old
   screens from continuing background work
-- Timeout wins go to the character with more remaining HP; equal HP is a draw
+- Every battle lasts 60 seconds; timeout and forfeiting are defeats regardless
+  of remaining HP
 - Experience, progression, answer-accuracy, and answer-time tracking
 - Battle history shown in a dedicated Swing screen, plus leaderboards for level,
   accuracy, and average answer time
+- Guest battle history starts empty for each guest session and is kept only for
+  that session; older guest records are not loaded or saved
 - Practice battles that do not unlock Journey stages
 - Animated character sprites and a Japanese-inspired Swing interface
 - All five fighters use their 9×16 sprite sheets with 160×160 frames for idle,
@@ -63,9 +71,9 @@ opponent HP is constant within each opponent's stage range:
 
 Opponent action intervals scale linearly from 10 seconds at stage 1 to 5
 seconds at stage 100. The first random action always occurs 3 seconds after
-battle entry. The opponent's move pool uses the player's Basic Attack (12),
-Special Attack (22), Heal (18), Shield (15), and Debuff (4 damage reduction for
-3 player attacks), but excludes Buff.
+entering battle. The opponent uses the same move set as the player: Basic
+Attack (12), Special Attack (22), Heal (18), Shield (15), Buff (+5 damage for 3
+attacks), and Debuff (4 damage reduction for 3 player attacks).
 
 ## 🧠 OOP Principles Applied
 
@@ -658,12 +666,11 @@ compile without launching it, run **Terminal → Run Task → Sumurai: compile**
 
 Launching the program opens the Sumurai login screen. Choose **PLAY AS GUEST**
 to reach the Journey without preparing an account. A correct answer applies
-the selected move; an incorrect answer does not trigger an immediate
-counterattack (incorrect support moves can still backfire). Opponent moves run
-independently on a level-scaled timer. Winning a Journey stage awards
-experience and unlocks the next stage.
-If the timer expires, the character with more remaining HP wins; equal HP
-results in a draw. Forfeiting still counts as an opponent victory.
+the selected move; an incorrect answer does not apply the move's effect or
+trigger an immediate counterattack. Opponent moves run independently on a
+level-scaled timer. Winning requires reducing opponent HP to zero. Winning a
+Journey stage awards experience and unlocks the next stage. Timeout and
+forfeiting always result in defeat, regardless of remaining HP.
 
 ### Login Screen
 
@@ -671,8 +678,9 @@ results in a draw. Forfeiting still counts as an opponent victory.
 
 No pre-loaded account is required for a presentation. If you demonstrate
 account registration, the repositories create runtime files in `data/`.
-Completed guest battles also add history there. Do not commit or share those
-local saves.
+Guest sessions start with an empty history; battles completed during the
+current guest session appear there but are not persisted. Do not commit or
+share local saves.
 
 ---
 

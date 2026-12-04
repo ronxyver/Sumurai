@@ -135,7 +135,7 @@ public final class BattlePanel extends JPanel {
     private final MoveRackPanel moveRack = new MoveRackPanel();
     private final JTextArea battleLog = new JTextArea();
     private final ScrollBanner logScrollBanner = new ScrollBanner(null, 16, 14);
-    private final JButton menuButton = createCornerButton("Menu");
+    private final JButton menuButton = createCornerButton("Home");
     private final JButton forfeitButton = createCornerButton("Forfeit");
 
     private final Timer timer;
@@ -264,14 +264,14 @@ public final class BattlePanel extends JPanel {
         }
     }
 
-    /** Shows (seconds > 0) or hides (seconds <= 0) a timed effect under the player's HP bar. */
-    public void setPlayerEffect(Effect effect, int seconds) {
-        applyEffect(playerBuff, playerDebuff, effect, seconds);
+    /** Shows remaining attack uses for an effect under the player's HP bar. */
+    public void setPlayerEffect(Effect effect, int remainingAttacks) {
+        applyEffect(playerBuff, playerDebuff, effect, remainingAttacks);
     }
 
-    /** Shows (seconds > 0) or hides (seconds <= 0) a timed effect under the opponent's HP bar. */
-    public void setOpponentEffect(Effect effect, int seconds) {
-        applyEffect(opponentBuff, opponentDebuff, effect, seconds);
+    /** Shows remaining attack uses for an effect under the opponent's HP bar. */
+    public void setOpponentEffect(Effect effect, int remainingAttacks) {
+        applyEffect(opponentBuff, opponentDebuff, effect, remainingAttacks);
     }
 
     /** Shows a cooldown on a move button; 0 means ready. */
@@ -698,15 +698,7 @@ public final class BattlePanel extends JPanel {
                         + formatSeconds(answerTimeMillis) + ".");
                 appendLog(move.getName() + " used.");
             } else {
-                if (move instanceof Shield || move instanceof Heal || move instanceof Buff
-                        || move instanceof Debuff) {
-                    String target = move instanceof Debuff
-                            ? battleEngine.getPlayer().getName()
-                            : battleEngine.getOpponent().getName();
-                    appendLog("Incorrect answer. " + move.getName()
-                            + " backfired on " + target + ".");
-                }
-                appendLog("Incorrect answer. No immediate counterattack was triggered.");
+                appendLog("Incorrect answer.");
             }
             refreshBattleView();
             if (outcome != BattleOutcome.IN_PROGRESS) {
@@ -832,7 +824,7 @@ public final class BattlePanel extends JPanel {
                 "Forfeit this battle?", "Forfeit", JOptionPane.YES_NO_OPTION);
         if (choice == JOptionPane.YES_OPTION && !finished) {
             appendLog("You forfeited the battle.");
-            finish(battleEngine.endBattleByTimeout());
+            finish(battleEngine.endBattleByForfeit());
         } else {
             resumeTimers();
         }
@@ -844,8 +836,8 @@ public final class BattlePanel extends JPanel {
         }
         pauseTimers();
         int choice = JOptionPane.showConfirmDialog(this,
-                "Leave the battle and return to the menu? This battle will not be recorded.",
-                "Return to menu", JOptionPane.YES_NO_OPTION);
+                "Leave the battle and return Home? This battle will not be recorded.",
+                "Return Home", JOptionPane.YES_NO_OPTION);
         if (choice == JOptionPane.YES_OPTION && !finished) {
             dispose();
             clearQuestion();
@@ -878,10 +870,14 @@ public final class BattlePanel extends JPanel {
         }
     }
 
-    private void applyEffect(StatusChip buff, StatusChip debuff, Effect effect, int seconds) {
+    private void applyEffect(StatusChip buff, StatusChip debuff, Effect effect,
+                             int remainingAttacks) {
         StatusChip chip = effect == Effect.BUFF ? buff : debuff;
-        if (seconds > 0) {
-            chip.showStatus(effect == Effect.BUFF ? "Buff" : "Debuff", seconds + " s");
+        if (remainingAttacks > 0) {
+            String attackLabel = remainingAttacks == 1
+                    ? "1 attack"
+                    : remainingAttacks + " attacks";
+            chip.showStatus(effect == Effect.BUFF ? "Buff" : "Debuff", attackLabel);
         } else {
             chip.hideChip();
         }
@@ -1445,7 +1441,7 @@ public final class BattlePanel extends JPanel {
         private final StatusIconType iconType;
         private final Color badgeColor;
         private String title = "";
-        private String duration = "";
+        private String detail = "";
 
         private StatusChip(StatusIconType iconType, Color badgeColor) {
             this.iconType = iconType;
@@ -1454,16 +1450,16 @@ public final class BattlePanel extends JPanel {
             setPreferredSize(new Dimension(74, 30));
         }
 
-        private void showStatus(String title, String duration) {
+        private void showStatus(String title, String detail) {
             this.title = title;
-            this.duration = duration;
+            this.detail = detail;
             setVisible(true);
             repaint();
         }
 
         private void hideChip() {
             this.title = "";
-            this.duration = "";
+            this.            detail = "";
             setVisible(false);
         }
 
@@ -1521,7 +1517,7 @@ public final class BattlePanel extends JPanel {
             g2.setColor(INK_COLOR);
             int textX = badgeSize + 6;
             g2.drawString(title, textX, badgeY + 10);
-            g2.drawString(duration, textX, badgeY + 22);
+            g2.drawString(detail, textX, badgeY + 22);
 
             g2.dispose();
         }

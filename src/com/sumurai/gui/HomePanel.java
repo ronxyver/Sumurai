@@ -56,17 +56,25 @@ public final class HomePanel extends JPanel {
 
     public HomePanel(UserProfile profile, IntConsumer onLevelSelected, Runnable onPractice,
                      Runnable onDashboard, Runnable onLeaderboard, Runnable onHistory) {
+        this(profile, onLevelSelected, onPractice, onDashboard, onLeaderboard, onHistory,
+                () -> { });
+    }
+
+    public HomePanel(UserProfile profile, IntConsumer onLevelSelected, Runnable onPractice,
+                     Runnable onDashboard, Runnable onLeaderboard, Runnable onHistory,
+                     Runnable onExit) {
         Objects.requireNonNull(profile, "profile");
         Objects.requireNonNull(onLevelSelected, "onLevelSelected");
         Objects.requireNonNull(onPractice, "onPractice");
         Objects.requireNonNull(onDashboard, "onDashboard");
         Objects.requireNonNull(onLeaderboard, "onLeaderboard");
         Objects.requireNonNull(onHistory, "onHistory");
+        Objects.requireNonNull(onExit, "onExit");
 
         setLayout(new BorderLayout(0, 0));
         setOpaque(true);
 
-        add(createSidebar(onPractice, onDashboard, onLeaderboard, onHistory), BorderLayout.WEST);
+        add(createSidebar(onPractice, onDashboard, onLeaderboard, onHistory, onExit), BorderLayout.WEST);
         add(createJourney(profile, onLevelSelected), BorderLayout.CENTER);
         add(createWidgets(profile, onDashboard), BorderLayout.EAST);
     }
@@ -97,7 +105,8 @@ public final class HomePanel extends JPanel {
 
     // ===== LEFT RAIL =====
     private JPanel createSidebar(Runnable onPractice, Runnable onDashboard,
-                                 Runnable onLeaderboard, Runnable onHistory) {
+                                 Runnable onLeaderboard, Runnable onHistory,
+                                 Runnable onExit) {
         JPanel sidebar = new JPanel(new BorderLayout(0, 14)) {
             @Override
             protected void paintComponent(Graphics g) {
@@ -136,7 +145,7 @@ public final class HomePanel extends JPanel {
         JPanel buttons = new JPanel(new GridLayout(6, 1, 0, 8));
         buttons.setOpaque(false);
 
-        String[] labels = {"Journey", "Practice", "History", "Leaderboard", "Profile"};
+        String[] labels = {"Journey", "Practice", "History", "Leaderboard", "Profile", "Exit"};
         for (int index = 0; index < labels.length; index++) {
             final String label = labels[index];
             JButton button = createNavigationButton(label, index == 0, index);
@@ -155,6 +164,9 @@ public final class HomePanel extends JPanel {
                         break;
                     case "Profile":
                         onDashboard.run();
+                        break;
+                    case "Exit":
+                        onExit.run();
                         break;
                     default:
                         throw new AssertionError(label);

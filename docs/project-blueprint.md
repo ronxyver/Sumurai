@@ -1,6 +1,6 @@
 # Sumurai Project Blueprint
 
-This is the architecture and workflow reference for the Java prototype. It follows the inventory in [`map.md`](map.md). The game loop is math-answer combat: correct answers apply a move, incorrect support moves backfire onto the opposite fighter, and opponents choose moves independently on a level-scaled timer. Incorrect answers do not trigger immediate counterattacks. The battle ends when a character is defeated or the 60-second timer expires.
+This is the architecture and workflow reference for the Java prototype. It follows the inventory in [`map.md`](map.md). The game loop is math-answer combat: correct answers apply a move, incorrect answers apply no move effect, and opponents choose moves independently on a level-scaled timer. The battle ends when either fighter is defeated or the 60-second timer expires; timeout and forfeiting are losses.
 
 `Main.java` is the entry point. The former `LoginUI.java` has been replaced by `LoginPanel.java`.
 
@@ -23,7 +23,7 @@ This package contains game data and domain behavior only. It must not import Swi
 #### `GameCharacter.java` — shared character state
 - **Responsibility:** Hold common combat state and enforce health/shield bounds.
 - **Key fields:** `String name`, `int maxHealth`, `int health`, `int shieldPoints`.
-- **Key methods:** `protected GameCharacter(String name, int maxHealth)`, `String getName()`, `int getHealth()`, `int getMaxHealth()`, `boolean isAlive()`, `int takeDamage(int amount)`, `int heal(int amount)`, `void addShield(int amount)`.
+- **Key methods:** `protected GameCharacter(String name, int maxHealth)`, `String getName()`, `int getHealth()`, `int getMaxHealth()`, `boolean isAlive()`, `void resetForBattle()`, `int takeDamage(int amount)`, `int heal(int amount)`, `void addShield(int amount)`.
 - **Dependencies:** None.
 
 #### `Player.java` — player combatant
@@ -99,7 +99,7 @@ This package contains game data and domain behavior only. It must not import Swi
 - **Dependencies:** `Move`.
 
 #### `Debuff.java` — negative temporary effect
-- **Responsibility:** Define a temporary damage-reduction debuff applied to the enemy on correct answers or the player when it backfires.
+- **Responsibility:** Define a temporary damage-reduction debuff applied to the enemy by the player's correct move or to the player by the opponent's move.
 - **Key fields:** Inherited power and `int remainingTurns`.
 - **Key methods:** `Debuff(int magnitude, int remainingTurns)`, `int getMagnitude()`, `int getRemainingTurns()`.
 - **Dependencies:** `Move`.
@@ -170,9 +170,9 @@ This package owns game rules and state transitions. It must not import Swing/AWT
 - **Key fields:** `ProblemGenerator problemGenerator`, `Player player`, `Opponent opponent`, `MathProblem currentProblem`, `BattleOutcome outcome`.
 - **Key methods:** `BattleEngine(ProblemGenerator problemGenerator)`, `BattleEngine(ProblemGenerator problemGenerator, Random opponentMoveRandom)`, `static Opponent createOpponentForLevel(int level)`, `static List<Move> createStandardMoves()`, `MathProblem startBattle(Player player, Opponent opponent)`, level-aware `MathProblem startBattle(Player player, Opponent opponent, int level)`, `MathProblem startPracticeBattle(Player player, Opponent opponent, int level)`, `MathProblem requestNewProblem()`, `int getOpponentMoveIntervalMillis()`, `Move performOpponentMove()`, `BattleOutcome submitAnswer(String answer, Move move) throws InvalidAnswerException`, `BattleOutcome endBattleByTimeout()`, `BattleOutcome endBattleByForfeit()`, `MathProblem getCurrentProblem()`, `Player getPlayer()`, `Opponent getOpponent()`, `BattleOutcome getOutcome()`, `int getTurns()`, and timed-effect accessors for both fighters.
 - **Dependencies:** `ProblemGenerator` and relevant `model/` classes, including Journey opponent variants and move types.
-- **Contract note:** Malformed text throws `InvalidAnswerException` without consuming a turn. A well-formed wrong answer is recorded but does not trigger an immediate counterattack. Wrong support moves retain their backfire effects. Correct answers apply the selected move: Heal, Shield, and Buff target the player; Debuff reduces enemy attack damage. `performOpponentMove()` randomly selects Basic Attack (12), Special Attack (22), Heal (18), Shield (15), or Debuff (4 damage reduction for three player attacks); Buff is excluded. On attack actions, active opponent buffs and player debuffs modify damage. When time expires, the character with more current HP wins; equal HP returns `DRAW`. Forfeiting always returns `OPPONENT_WON` through `endBattleByForfeit()`. Finished battles reject further submissions with `IllegalStateException`.
+- **Contract note:** Malformed text throws `InvalidAnswerException` without consuming a turn. A well-formed wrong answer is recorded but applies no move effect or HP damage. Correct answers apply the selected move: Heal, Shield, and Buff target the player; Debuff reduces enemy attack damage. `performOpponentMove()` randomly selects the same six moves and powers available to the player. On attack actions, active buffs and debuffs modify damage. Victory is recorded only when opponent HP reaches zero. Timeout and forfeiting always return `OPPONENT_WON`. Finished battles reject further submissions with `IllegalStateException`.
 - **Question refresh:** Every move click calls `requestNewProblem()`. It replaces the unanswered problem and resets answer-time measurement without consuming a turn, recording an answer, or applying damage.
-- **Journey rules:** The level-aware battle start validates the profile's unlock and records a stage victory only for progression battles. Practice uses the selected stage's questions and opponent-move interval but does not unlock stages. Opponent actions begin 3 seconds after battle entry, then repeat every 10 seconds at stage 1, scaling linearly to every 5 seconds at stage 100. All battles last 60 seconds; the player starts with 100 HP.
+- **Journey rules:** The level-aware battle start validates the profile's unlock and records a stage victory only for progression battles. Practice uses the selected stage's questions and opponent-move interval but does not unlock stages. Opponent actions begin 3 seconds after battle entry, then repeat every 10 seconds at stage 1, scaling linearly to every 5 seconds at stage 100. All battles last 60 seconds; the player starts with 100 HP. Starting a battle resets opponent HP and Shield points; engine status effects also reset.
 - **Journey opponent mapping:** Apprentice at levels 1–25 (70 HP), Ronin at levels 26–60 (90 HP), Shogun at levels 61–80 (120 HP), and Emperor at levels 81–100 (150 HP). These HP values are constant within each range.
 
 ### `com.sumurai.storage`
@@ -199,8 +199,9 @@ Swing components display state and forward user actions; game rules stay in `eng
 
 #### `GameWindow.java` — screen navigation
 - **Responsibility:** Own the main frame, shared services, and screen navigation.
-- **Key fields:** `CardLayout cardLayout`, `JPanel screens`, `UserRepository userRepository`, `BattleHistoryRepository historyRepository`.
+- **Key fields:** `CardLayout cardLayout`, `JPanel screens`, `UserRepository userRepository`, `BattleHistoryRepository historyRepository`, and in-memory guest battle history.
 - **Key methods:** `GameWindow(UserRepository users, BattleHistoryRepository history)`, `void showLogin()`, `void showHome(UserProfile profile)`, `void showBattle(UserProfile profile, Opponent opponent)`, `void showResults(BattleOutcome outcome)`.
+- **Guest history:** A new guest session starts with an empty list; battles from that session are held in memory and are not loaded from or saved to the history repository.
 - **Dependencies:** All screen panels, repositories, engine, and relevant model classes.
 
 #### `LoginPanel.java` — sign-in and guest entry
@@ -213,9 +214,9 @@ Swing components display state and forward user actions; game rules stay in `eng
 #### `HomePanel.java` — journey screen
 - **Responsibility:** Render the three-panel Journey home screen: left navigation, chapter and level path, and right-side player level/XP and profile stats widgets.
 - **Key fields:** `UserProfile profile`.
-- **Key methods:** Legacy `HomePanel(UserProfile profile, Runnable onPlay, Runnable onDashboard, Runnable onLeaderboard)` and the callback-based constructor for level selection, practice, history, dashboard, and leaderboard.
+- **Key methods:** Legacy `HomePanel(UserProfile profile, Runnable onPlay, Runnable onDashboard, Runnable onLeaderboard)` and the callback-based constructor for level selection, practice, history, dashboard, leaderboard, and exit.
 - **Dependencies:** Swing, `UserProfile`, `LevelPathPanel`.
-- **Navigation:** Journey, Practice, History, Leaderboard, and Profile are wired to app actions.
+- **Navigation:** Journey, Practice, History, Leaderboard, Profile, and Exit are wired to app actions. The Home screen's Exit action closes the window.
 
 #### `LevelPathPanel.java` — horizontally scrollable stage path
 - **Responsibility:** Display 100 stage nodes, disable locked nodes, focus the newest unlocked stage, and support horizontal scrollbar, mouse-wheel, and mouse-drag navigation.
@@ -223,11 +224,12 @@ Swing components display state and forward user actions; game rules stay in `eng
 - **Dependencies:** Swing, `UserProfile`.
 
 #### `BattlePanel.java` — battle presentation and input
-- **Responsibility:** Display question/health/countdown, submit answers through move controls, and resolve timeout by HP; forfeits always award the opponent.
+- **Responsibility:** Display question/health/countdown, submit answers through move controls, run the opponent-move timer, and resolve timeout or forfeits as losses.
 - **Key fields:** `BattleEngine battleEngine`, question/answer labels and fields, health bars, move controls, and Swing timers for the battle clock, answer clock, and opponent actions.
 - **Key methods:** `BattlePanel(BattleEngine engine, Consumer<BattleOutcome> onFinished)`, `BattlePanel(BattleEngine engine, BiConsumer<BattleOutcome, BattleResultMetrics> onFinished, Runnable onMenu)`, `void refreshBattleView()`, `void dispose()`.
 - **Dependencies:** Swing, `BattleEngine`, `MathProblem`, `Move`, `BattleOutcome`.
 - **Lifecycle:** Stop all three timers and dispose arena animations when leaving the battle screen. The opponent timer waits 3 seconds initially, then uses the engine's level-scaled interval.
+- **Navigation and statuses:** The bottom-left navigation control is labeled `Home`; Buff and Debuff chips display remaining attacks.
 
 #### `BattleArenaPanel.java`, `MathPromptDialog.java`, and `BattleResultMetrics.java`
 - **Responsibility:** Render the battle scene and sprite animations; display math prompts; carry immutable, current-battle results metrics to the results screen.
@@ -236,16 +238,18 @@ Swing components display state and forward user actions; game rules stay in `eng
 - **Animation note:** Load each available 9×16 character sheet off the Swing Event Dispatch Thread, scale its frames with nearest-neighbor interpolation, and cache frame icons so animation ticks reuse them. Treat a null opponent animation as no sprite row; advance the opponent idle frames during player-only support moves. Keep the fighters close enough for sprite overlap. Stop the animation timer and release cached sprite references when the arena is disposed.
 
 #### `ResultPanel.java` — completed battle summary
-- **Responsibility:** Present a win, loss, or draw with profile outcome totals and let the player continue or retry.
+- **Responsibility:** Present battle results with profile outcome totals; Journey defeats offer a retry.
 - **Key fields:** `BattleOutcome outcome`, `BattleStats stats`.
 - **Key methods:** `ResultPanel(BattleOutcome outcome, BattleStats stats, Runnable onHome, Runnable onDashboard, Runnable onLeaderboard)`, plus the results-layout overload accepting current-battle metrics and next-level/replay/home actions.
 - **Dependencies:** Swing, `BattleOutcome`, `BattleStats`.
+- **Defeat actions:** Show gold `Retry Level` and `Home` buttons; hide `Play Again`.
 
 #### `DashboardPanel.java` — player progression
 - **Responsibility:** Present the current profile level, experience, and statistics.
 - **Key fields:** `UserProfile profile`.
 - **Key methods:** `DashboardPanel(UserProfile profile, Runnable onBack)`.
 - **Dependencies:** Swing, `UserProfile`, `BattleStats`.
+- **Actions:** Provide only a Home control.
 
 #### `LeaderboardPanel.java` — ranked profiles
 - **Responsibility:** Display the leaderboard supplied by the window.

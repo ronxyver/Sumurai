@@ -15,8 +15,8 @@ All five fighters use generated 16-frame sprite-sheet animations, enlarged to
 frames are cached for reuse, and the fighters stand close enough to overlap a
 little in the battle arena.
 Students can play as a guest, so a saved account is not needed to try the game.
-If the timer expires, the fighter with more remaining HP wins; equal HP is a
-draw. Forfeiting remains a loss.”
+Winning requires reducing the opponent's HP to zero. If the timer expires or
+the player forfeits, the result is a defeat regardless of remaining HP.”
 
 ## OOP Implementation — Slides 2–5
 
@@ -106,11 +106,16 @@ selected player move and the Apprentice's hurt sequence. Full character sheets
 return to idle after their 16-frame action. Four 22-point Special Attacks are
 enough to defeat the 70-HP Apprentice. Shield, Heal, Buff, and Debuff also play
 their dedicated animations while the opponent's idle loop continues. Correct
-support moves help the player, except Debuff which weakens the opponent. A
-wrong support answer still backfires, but an incorrect answer does not trigger
-an immediate counterattack. The opponent independently chooses Basic Attack,
-Special Attack, Heal, Shield, or Debuff after a 3-second opening delay; its
-interval scales from 10 seconds at stage 1 to 5 seconds at stage 100. The
+support moves help the player, except Debuff which weakens the opponent. An
+incorrect answer applies no move effect and triggers no immediate
+counterattack. The opponent independently chooses from the player's six moves
+after a 3-second opening delay; its interval scales from 10 seconds at stage 1
+to 5 seconds at stage 100. On defeat, the result screen offers only Retry
+Level and Home; retrying resets the opponent's health, Shield, and timed
+effects. The Buff and Debuff chips show remaining attacks, not seconds. The
+Home screen has an Exit button, while the profile Dashboard keeps only Home.
+Guest battle history starts empty and lasts only for the current guest session.
+The battle's Menu control is labeled Home. The
 fighters overlap to make the encounter feel closer. The result screen records
 the victory, awards experience, and unlocks the next Journey stage. The arena's
 timers stop when the result appears, so hidden battle screens don't keep
@@ -136,11 +141,12 @@ the expected format, and the engine rejects it without consuming a turn.”
 [ACTION / SCREEN CUE: Start stage 1, submit a valid but incorrect answer, then
 wait for the opponent's first move.]
 
-“The incorrect answer does not trigger an immediate counterattack. The
-opponent acts independently after the 3-second opening delay, then repeats
-every 10 seconds at this stage. At stage 100, that interval shortens to 5
-seconds. Every battle has a 60-second timer, and Journey opponent HP depends
-on the opponent tier.”
+“The incorrect answer does not apply the selected move. The opponent acts
+independently after the 3-second opening delay, then repeats every 10 seconds
+at this stage. At stage 100, that interval shortens to 5 seconds. Every battle
+has a 60-second timer; reaching zero or forfeiting is a defeat, regardless of
+remaining HP. The battle's Home button returns to the Journey, and the result
+screen offers both Retry Level and Home after a defeat.”
 
 ### Closing
 

@@ -105,7 +105,7 @@ public final class DashboardPanel extends JPanel {
         root.anchor = GridBagConstraints.EAST;
         root.fill = GridBagConstraints.NONE;
         root.insets = new Insets(0, 28, 14, 28);
-        JButton backButton = createStyledButton("BACK TO HOME", true);
+        JButton backButton = createStyledButton("HOME", true);
         backButton.setPreferredSize(new Dimension(200, 42));
         backButton.addActionListener(event -> {
             if (onBack != null) {

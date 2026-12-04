@@ -39,6 +39,11 @@ public abstract class GameCharacter {
         return health > 0;
     }
 
+    public final void resetForBattle() {
+        health = maxHealth;
+        shieldPoints = 0;
+    }
+
     public int takeDamage(int amount) {
         if (amount < 0) {
             throw new IllegalArgumentException("Damage cannot be negative.");

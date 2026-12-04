@@ -53,7 +53,7 @@ public final class ResultPanel extends JPanel {
                        Runnable onHome, Runnable onDashboard, Runnable onLeaderboard) {
         this(outcome, stats, emptyMetrics(),
                 "Home", "Dashboard", "Leaderboard",
-                onHome, onDashboard, onLeaderboard, true);
+                onHome, onDashboard, onLeaderboard, true, false);
     }
 
     public ResultPanel(BattleOutcome outcome, BattleStats stats, BattleResultMetrics metrics,
@@ -65,13 +65,14 @@ public final class ResultPanel extends JPanel {
                 "Play Again", "Home",
                 onNextLevel, onPlayAgain, onHome,
                 canAdvance || outcome == BattleOutcome.OPPONENT_WON
-                        || outcome == BattleOutcome.DRAW);
+                        || outcome == BattleOutcome.DRAW,
+                true);
     }
 
     private ResultPanel(BattleOutcome outcome, BattleStats stats, BattleResultMetrics metrics,
                         String primaryLabel, String secondaryLabel, String homeLabel,
                         Runnable onPrimary, Runnable onSecondary, Runnable onHome,
-                        boolean primaryEnabled) {
+                        boolean primaryEnabled, boolean journeyResult) {
         Objects.requireNonNull(outcome, "outcome");
         if (outcome == BattleOutcome.IN_PROGRESS) {
             throw new IllegalArgumentException("A completed battle is required.");
@@ -125,20 +126,29 @@ public final class ResultPanel extends JPanel {
         cardsWrapper.add(cardsRow, BorderLayout.CENTER);
         add(cardsWrapper, BorderLayout.CENTER);
 
-        JButton primaryButton = createStyledButton(primaryLabel, ButtonStyle.CRIMSON);
-        JButton secondaryButton = createStyledButton(secondaryLabel, ButtonStyle.GOLD);
-        JButton homeButton = createStyledButton(homeLabel, ButtonStyle.CRIMSON);
-
-        primaryButton.setEnabled(primaryEnabled);
-        primaryButton.addActionListener(event -> onPrimary.run());
-        secondaryButton.addActionListener(event -> onSecondary.run());
-        homeButton.addActionListener(event -> onHome.run());
-
         JPanel actions = new JPanel(new FlowLayout(FlowLayout.CENTER, 22, 6));
         actions.setOpaque(false);
-        actions.add(primaryButton);
-        actions.add(secondaryButton);
-        actions.add(homeButton);
+        if (journeyResult && !isVictory) {
+            JButton retryButton = createStyledButton("Retry Level", ButtonStyle.GOLD);
+            retryButton.addActionListener(event -> onPrimary.run());
+            JButton homeButton = createStyledButton("Home", ButtonStyle.CRIMSON);
+            homeButton.addActionListener(event -> onHome.run());
+            actions.add(retryButton);
+            actions.add(homeButton);
+        } else {
+            JButton primaryButton = createStyledButton(primaryLabel, ButtonStyle.CRIMSON);
+            JButton secondaryButton = createStyledButton(secondaryLabel, ButtonStyle.GOLD);
+            JButton homeButton = createStyledButton(homeLabel, ButtonStyle.CRIMSON);
+
+            primaryButton.setEnabled(primaryEnabled);
+            primaryButton.addActionListener(event -> onPrimary.run());
+            secondaryButton.addActionListener(event -> onSecondary.run());
+            homeButton.addActionListener(event -> onHome.run());
+
+            actions.add(primaryButton);
+            actions.add(secondaryButton);
+            actions.add(homeButton);
+        }
         add(actions, BorderLayout.SOUTH);
     }
 

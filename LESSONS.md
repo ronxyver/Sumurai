@@ -44,10 +44,10 @@ an answer, or apply damage. Prompts stay short to fit the question area:
 ## Latest Battle Update: Timed Opponent Moves
 
 The opponent chooses uniformly from Basic Attack (12), Special Attack (22),
-Heal (18), Shield (15), and Debuff (4 less player attack damage for three
-player attacks); Buff is not in the opponent's move pool. Attacks use these
-same powers at every stage. Heal and Shield affect the opponent, and Debuff
-reduces the player's outgoing attack damage.
+Heal (18), Shield (15), Buff (+5 attack damage for three attacks), and Debuff
+(4 less player attack damage for three player attacks). These are the same
+move powers used by the player. Heal and Shield affect the opponent; Buff
+increases its attack damage, and Debuff reduces the player's outgoing damage.
 
 `BattlePanel` starts the opponent timer on battle entry. Its first move occurs
 after 3 seconds. `BattleEngine.getOpponentMoveIntervalMillis()` then provides
@@ -57,10 +57,21 @@ HP: Apprentice 70 (stages 1–25), Ronin 90 (26–60), Shogun 120 (61–80), and
 Emperor 150 (81–100).
 
 A well-formed wrong answer still consumes a turn and records the answer, but
-does not cause immediate HP damage or an immediate counterattack. Existing
-support-move backfires remain. The scheduled opponent timer continues
-independently, so a timed move may occur shortly after any answer. The timer is
-paused for confirmation dialogs and stopped when the battle ends or is left.
+does not apply the selected move or cause HP damage. The scheduled opponent
+timer continues independently, so a timed move may occur shortly after any
+answer. The timer is paused for confirmation dialogs and stopped when the
+battle ends or is left.
+
+`GameCharacter.resetForBattle()` restores opponent HP and clears Shield points
+when a battle is started again; `BattleEngine.startBattle()` also resets timed
+effects. Timeout and forfeiting always produce a defeat. Victory is recorded
+only when the opponent's HP reaches zero. The defeat result screen displays a
+gold **Retry Level** button and a **Home** button; it hides Play Again.
+
+The battle's former Menu control is labeled **Home** and returns to the Journey
+after confirmation. Buff and Debuff status chips display their remaining attack
+uses rather than seconds. The Home screen has an **Exit** action; the Dashboard
+has only its **Home** action.
 
 ## Latest GUI Update: Generated Character Sprite Sheets
 
@@ -92,12 +103,10 @@ sprite row.” The opponent idle frame now continues advancing during those
 player-only actions instead of remaining stuck on the first frame.
 
 On a correct answer, Heal, Shield, and Buff affect the player; Debuff reduces
-enemy damage. On an incorrect support answer, those effects backfire to the
-opposite fighter: the enemy receives Heal, Shield, or Buff, while the player
-receives Debuff to outgoing damage. Incorrect answers do not trigger immediate
-counterattacks. Buffs and debuffs track remaining turns independently for both
-fighters, appear in their HUD status chips, and adjust only the affected
-fighter's outgoing attacks.
+enemy damage. An incorrect answer applies none of the selected move's effects.
+Buffs and debuffs track remaining turns independently for both fighters, appear
+in their HUD status chips, and adjust only the affected fighter's outgoing
+attacks.
 
 `BattleEngine.createOpponentForLevel()` maps Apprentice to stages 1–25, Ronin
 to 26–60, Shogun to 61–80, and Emperor to 81–100. The new `Emperor` class
@@ -270,8 +279,8 @@ format before incrementing the turn count:
   The valid format depends on the prompt: a whole number, a
   comparison symbol, a reduced fraction, or a decimal.
 - **A well-formed wrong answer** is valid input: the engine records the
-  answer and increments the turn. Wrong support effects still backfire, but
-  the answer itself does not cause HP damage; opponent actions remain timer-driven.
+  answer and increments the turn, but does not apply the selected move or
+  cause HP damage. Opponent actions remain timer-driven.
 - **A correct answer** records the answer and calls `applyMove` for the
   selected action.
 
@@ -283,8 +292,9 @@ After resolving a turn, the engine checks whether either character has been
 defeated. Otherwise, it generates a new question and resets the answer timer.
 Submitting after the battle ends raises `IllegalStateException`.
 
-When the battle countdown expires, the engine compares current HP and records
-a player win, opponent win, or draw. A forfeit always records an opponent win.
+When the battle countdown expires or the player forfeits, the engine records
+an opponent win (a player defeat) regardless of remaining HP. A player win is
+recorded only when the opponent's HP reaches zero.
 
 ### Persistence and password handling
 
@@ -298,9 +308,10 @@ blocks.
 
 These are local text files, not a remote account service. Keep `data/` private,
 ignored by Git, and out of screenshots or presentation materials.
-The application initializes both repositories at startup. Saving a guest
-profile is a no-op, but completed guest battles are still appended to battle
-history.
+The application initializes both repositories at startup. Guest sessions begin
+with empty battle history and keep completed guest battles in memory only for
+the active session. Guest results are not loaded from or appended to the
+persistent history file.
 User records now persist a separate draw count; legacy record formats remain
 readable and default that count to zero.
 
@@ -344,8 +355,8 @@ The current problem validates the submitted text before the engine increments
 the turn. Text in the wrong format throws `InvalidAnswerException` and does
 not consume the turn. A correctly formatted but incorrect answer is a valid
 attempt, so the turn is recorded. It does not trigger an immediate attack;
-opponent moves happen independently on the stage-scaled timer. Incorrect
-support moves retain their backfire effects.
+opponent moves happen independently on the stage-scaled timer. No selected move
+effect is applied for an incorrect answer.
 
 ### 4. Why does the path add drag listeners to stage labels?
 

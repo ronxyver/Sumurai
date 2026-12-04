@@ -11,13 +11,17 @@
 - **Target users:** Students practicing arithmetic and instructors introducing
   object-oriented design.
 - **Core loop:** Choose a move, solve a generated question, see the combat
-  result, and progress through the Journey. If the timer expires, higher
-  remaining HP wins; equal HP results in a draw.
+  result, and progress through the Journey. Victory requires reducing opponent
+  HP to zero; timeout and forfeiting result in defeat.
 - All five fighters use 9×16 sheets of 160px frames, nearest-neighbor scaled
   to 240px in the arena and cached for reuse during animation.
 - Fighters stand close enough for their sprite frames to overlap.
 - Clicking a move always shows a fresh problem. Clicking again replaces an
   unanswered prompt without consuming a turn.
+- Battle navigation returns Home; Home has an Exit button and Dashboard has
+  only Home.
+- A new guest session starts with empty battle history; current-session guest
+  results are not persisted.
 - **Source tour:** `src/com/sumurai/Main.java`,
   `src/com/sumurai/gui/GameWindow.java`.
 
@@ -101,12 +105,11 @@ try {
 }
 ```
 
-After parsing, the engine increments the turn and applies the selected move on
-a correct answer. Incorrect support answers still backfire, but no incorrect
-answer triggers an immediate counterattack. Opponents independently choose
-Basic Attack, Special Attack, Heal, Shield, or Debuff on a level-scaled timer;
-the first move happens after 3 seconds, then the interval ranges from 10
-seconds at stage 1 to 5 seconds at stage 100.
+After parsing, the engine increments the turn and applies the selected move only
+on a correct answer. An incorrect answer has no move effect and triggers no
+immediate counterattack. Opponents independently choose from the player's six
+moves on a level-scaled timer; the first move happens after 3 seconds, then the
+interval ranges from 10 seconds at stage 1 to 5 seconds at stage 100.
 `MathProblem.validateAnswer` checks the format for the current question before
 the engine increments the turn. Answers may be whole numbers, `<`, `>`, `=`,
 reduced fractions, or decimals. A well-formed wrong answer consumes a turn;
@@ -182,8 +185,9 @@ build is required.
 - For a registration demo instead, use a throwaway username and password.
   Runtime saves are created under `data/`; do not display or share those files.
 - The account and battle-history repositories create their files when
-  initialized. Completing a guest battle also appends a history record. No
-  network service is used.
+  initialized. Guest history is kept in memory for the active session only;
+  guest results are not appended to persistent history. No network service is
+  used.
 - The **History** navigation option opens a dedicated recent-battles screen
   instead of displaying battle records in a popup dialog.
 
@@ -201,17 +205,17 @@ build is required.
 player move animation, and shows the Apprentice hurt animation. Character
 sheets play 16 frames per action before returning to idle; the fighters stand
 close enough for a noticeable overlap. Shield, Heal, Buff, and Debuff play their
-own animation while the enemy's idle animation continues. A wrong support answer
-applies that skill's inverse effect to the opposite fighter, but no wrong answer
-triggers an immediate counterattack. The opponent acts independently on its
-timer. Leaving the arena stops its timers before the result screen appears. The
-game records the win, awards 25 experience, and unlocks stage 2 for this guest
+own animation while the enemy's idle animation continues. An incorrect answer
+does not apply the selected move or trigger an immediate counterattack. The
+opponent acts independently on its timer. Leaving the arena stops its timers
+before the result screen appears. The game records the win, awards 25
+experience, and unlocks stage 2 for this guest
 session.
 
-### Timeout Rule: Remaining HP Decides
+### Timeout and Forfeit
 
-When the countdown expires, the character with more remaining HP wins. Equal HP
-produces a draw; forfeiting still awards the battle to the opponent.
+Timeout and forfeiting both result in defeat, regardless of remaining HP.
+Victory is awarded only when the opponent's HP reaches zero.
 
 ### Edge Case: Malformed answer
 
@@ -228,10 +232,12 @@ not consume a turn, change health, or count as a measured answer.
 2. Observe that the wrong answer itself does not cause an immediate attack.
 3. Wait for the opponent's first random move after 3 seconds.
 
-**Expected:** The battle log records no immediate counterattack for the wrong
-answer. The opponent independently performs one of its five available moves
+**Expected:** The wrong answer has no move effect and causes no immediate
+damage. The opponent independently performs one of its six available moves
 after 3 seconds and then follows the stage-scaled interval. The battle lasts
-60 seconds unless a fighter is defeated first.
+60 seconds unless either fighter is defeated first. Buff and Debuff status
+chips display remaining attacks. A defeat shows gold Retry Level and Home
+buttons; retrying clears the opponent's Shield and combat effects.
 
 ### Compile fallback
 

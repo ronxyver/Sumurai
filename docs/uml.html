@@ -1,0 +1,1066 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Sumurai Interactive UML</title>
+  <style>
+    :root {
+      color-scheme: light;
+      font-family: "Segoe UI", Arial, sans-serif;
+      background: #e8ddc8;
+      color: #30241a;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      min-width: 720px;
+      overflow: hidden;
+    }
+
+    header {
+      position: sticky;
+      z-index: 10;
+      top: 0;
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      flex-wrap: wrap;
+      padding: 10px 18px;
+      border-bottom: 3px solid #482e20;
+      background: #f9f0de;
+      box-shadow: 0 2px 8px #30241a26;
+    }
+
+    h1 {
+      margin: 0;
+      color: #912323;
+      font-family: Georgia, serif;
+      font-size: 20px;
+    }
+
+    .hint {
+      flex: 1;
+      min-width: 240px;
+      color: #685642;
+      font-size: 12.5px;
+    }
+
+    .controls {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    button {
+      padding: 6px 11px;
+      border: 1px solid #482e20;
+      border-radius: 5px;
+      background: #e0c186;
+      color: #30241a;
+      font-size: 12.5px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.15s ease;
+    }
+
+    button:hover {
+      background: #eacd94;
+    }
+
+    button.active {
+      background: #482e20;
+      color: #fff8e8;
+    }
+
+    #zoom-level {
+      min-width: 46px;
+      text-align: center;
+      font-size: 13px;
+      font-weight: 600;
+      font-variant-numeric: tabular-nums;
+    }
+
+    #legend {
+      display: flex;
+      gap: 18px;
+      align-items: center;
+      flex-wrap: wrap;
+      padding: 7px 18px;
+      background: #f4e7ce;
+      border-bottom: 1px solid #c8b896;
+      font-size: 12px;
+    }
+
+    .legend-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      font-weight: 500;
+    }
+
+    .legend-svg {
+      width: 38px;
+      height: 12px;
+      overflow: visible;
+    }
+
+    #viewport {
+      width: 100%;
+      height: calc(100vh - 94px);
+      overflow: auto;
+      overscroll-behavior: contain;
+      cursor: grab;
+      background-color: #efe5d2;
+      background-image: radial-gradient(#826b4b28 1px, transparent 1px);
+      background-size: 20px 20px;
+    }
+
+    #viewport.panning {
+      cursor: grabbing;
+      user-select: none;
+    }
+
+    #workspace {
+      position: relative;
+    }
+
+    #board {
+      position: absolute;
+      top: 0;
+      left: 0;
+      transform-origin: top left;
+    }
+
+    #connectors {
+      position: absolute;
+      inset: 0;
+      z-index: 1;
+      overflow: visible;
+      pointer-events: none;
+    }
+
+    .connector {
+      fill: none;
+      stroke-width: 1.65;
+      opacity: 0.65;
+      transition: opacity 0.15s ease, stroke-width 0.15s ease;
+    }
+
+    .connector.inheritance {
+      stroke: #9a5b20;
+      stroke-width: 1.9;
+      opacity: 0.88;
+    }
+
+    .connector.composition {
+      stroke: #7c3f3f;
+      stroke-width: 1.8;
+      opacity: 0.82;
+    }
+
+    .connector.aggregation {
+      stroke: #2c6e63;
+      stroke-width: 1.8;
+      opacity: 0.82;
+    }
+
+    .connector.association {
+      stroke: #345b73;
+      opacity: 0.72;
+    }
+
+    .connector.dependency {
+      stroke: #64748b;
+      stroke-dasharray: 5 4;
+      opacity: 0.58;
+    }
+
+    #board.has-focus .connector {
+      opacity: 0.08;
+    }
+
+    #board.has-focus .connector.highlighted {
+      opacity: 1;
+      stroke-width: 2.5;
+    }
+
+    #board.has-focus .uml-node {
+      opacity: 0.38;
+    }
+
+    #board.has-focus .uml-node.focused,
+    #board.has-focus .uml-node.related {
+      opacity: 1;
+    }
+
+    .uml-node {
+      position: absolute;
+      z-index: 2;
+      overflow: hidden;
+      border: 1.5px solid #482e20;
+      border-radius: 4px;
+      background: #fffaf0;
+      box-shadow: 0 2px 5px #30241a22;
+      transition: opacity 0.15s ease, box-shadow 0.15s ease, border-color 0.15s ease;
+    }
+
+    .uml-node:hover,
+    .uml-node.focused {
+      border-color: #912323;
+      box-shadow: 0 5px 14px #30241a3d;
+      z-index: 4;
+    }
+
+    .uml-node.dragging {
+      z-index: 5;
+      box-shadow: 0 8px 20px #30241a55;
+      transition: none;
+    }
+
+    .node-header {
+      padding: 5px 8px;
+      border-bottom: 1px solid #482e20;
+      background: #1b2a41;
+      color: #fff8e8;
+      text-align: center;
+      cursor: grab;
+      touch-action: none;
+      user-select: none;
+    }
+
+    .uml-node[data-type="enumeration"] .node-header {
+      background: #3d2c2e;
+    }
+
+    .uml-node.compact .node-header {
+      border-bottom: 0;
+      padding: 7px 10px;
+    }
+
+    .dragging .node-header {
+      cursor: grabbing;
+    }
+
+    .stereotype {
+      display: block;
+      margin-bottom: 1px;
+      color: #e0c186;
+      font-family: Consolas, "Courier New", monospace;
+      font-size: 9.5px;
+    }
+
+    .node-name {
+      font-family: Georgia, serif;
+      font-size: 13px;
+      font-weight: 700;
+      letter-spacing: 0.2px;
+    }
+
+    .node-section {
+      padding: 4px 7px;
+      border-bottom: 1px solid #dfd1b8;
+      font-family: Consolas, "Courier New", monospace;
+      font-size: 10px;
+      line-height: 1.35;
+      white-space: nowrap;
+    }
+
+    .node-section:last-child {
+      border-bottom: 0;
+    }
+
+    .member {
+      padding: 0.5px 0;
+      color: #2c2219;
+    }
+
+    .vis {
+      color: #912323;
+      font-weight: 700;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Sumurai UML Class Diagram</h1>
+    <span class="hint">Hover any class to isolate its connections. Drag headers to move cards; drag canvas or scroll to pan.</span>
+    <div class="controls">
+      <button id="toggle-deps" type="button" class="active" title="Show or hide dashed dependency lines">Dependencies</button>
+      <button id="zoom-out" type="button" aria-label="Zoom out">−</button>
+      <span id="zoom-level" aria-live="polite"></span>
+      <button id="zoom-in" type="button" aria-label="Zoom in">+</button>
+      <button id="fit" type="button">Fit to screen</button>
+      <button id="reset" type="button">Reset</button>
+    </div>
+  </header>
+
+  <div id="legend" aria-label="UML Relationship Legend">
+    <span class="legend-item">
+      <svg class="legend-svg" viewBox="0 0 38 12">
+        <line x1="2" y1="6" x2="28" y2="6" stroke="#9a5b20" stroke-width="2" />
+        <polygon points="28,1 37,6 28,11" fill="#fffaf0" stroke="#9a5b20" stroke-width="1.5" />
+      </svg>
+      Inheritance (<code>&lt;|--</code>)
+    </span>
+    <span class="legend-item">
+      <svg class="legend-svg" viewBox="0 0 38 12">
+        <polygon points="1,6 6,2 11,6 6,10" fill="#7c3f3f" stroke="#7c3f3f" stroke-width="1.2" />
+        <line x1="11" y1="6" x2="36" y2="6" stroke="#7c3f3f" stroke-width="1.8" />
+      </svg>
+      Composition (<code>*--</code>)
+    </span>
+    <span class="legend-item">
+      <svg class="legend-svg" viewBox="0 0 38 12">
+        <polygon points="1,6 6,2 11,6 6,10" fill="#fffaf0" stroke="#2c6e63" stroke-width="1.4" />
+        <line x1="11" y1="6" x2="36" y2="6" stroke="#2c6e63" stroke-width="1.8" />
+      </svg>
+      Aggregation (<code>o--</code>)
+    </span>
+    <span class="legend-item">
+      <svg class="legend-svg" viewBox="0 0 38 12">
+        <line x1="2" y1="6" x2="34" y2="6" stroke="#345b73" stroke-width="1.8" />
+        <polyline points="28,2 35,6 28,10" fill="none" stroke="#345b73" stroke-width="1.5" />
+      </svg>
+      Association (<code>--&gt;</code>)
+    </span>
+    <span class="legend-item">
+      <svg class="legend-svg" viewBox="0 0 38 12">
+        <line x1="2" y1="6" x2="34" y2="6" stroke="#64748b" stroke-width="1.7" stroke-dasharray="5 3" />
+        <polyline points="28,2 35,6 28,10" fill="none" stroke="#64748b" stroke-width="1.5" />
+      </svg>
+      Dependency (<code>..&gt;</code>)
+    </span>
+  </div>
+
+  <main id="viewport" aria-label="Scrollable UML workspace">
+    <div id="workspace">
+      <div id="board">
+        <svg id="connectors" aria-hidden="true">
+          <defs>
+            <marker id="inheritance-marker" markerWidth="11" markerHeight="11"
+                    refX="10" refY="5.5" orient="auto">
+              <path d="M1,1 L10,5.5 L1,10 Z" fill="#fffaf0" stroke="#9a5b20" stroke-width="1.4" />
+            </marker>
+            <marker id="composition-marker" markerWidth="13" markerHeight="10"
+                    refX="1" refY="5" orient="auto">
+              <path d="M1,5 L6.5,1 L12,5 L6.5,9 Z" fill="#7c3f3f" stroke="#7c3f3f" stroke-width="1.1" />
+            </marker>
+            <marker id="aggregation-marker" markerWidth="13" markerHeight="10"
+                    refX="1" refY="5" orient="auto">
+              <path d="M1,5 L6.5,1 L12,5 L6.5,9 Z" fill="#fffaf0" stroke="#2c6e63" stroke-width="1.4" />
+            </marker>
+            <marker id="association-marker" markerWidth="9" markerHeight="9"
+                    refX="8" refY="4.5" orient="auto">
+              <path d="M1,1 L8,4.5 L1,8" fill="none" stroke="#345b73" stroke-width="1.5" />
+            </marker>
+            <marker id="dependency-marker" markerWidth="9" markerHeight="9"
+                    refX="8" refY="4.5" orient="auto">
+              <path d="M1,1 L8,4.5 L1,8" fill="none" stroke="#64748b" stroke-width="1.5" />
+            </marker>
+          </defs>
+          <g id="edge-layer"></g>
+        </svg>
+        <div id="node-layer"></div>
+      </div>
+    </div>
+  </main>
+
+  <script>
+    (() => {
+      // Coordinates and structure matching the reference UML diagram layout
+      const classes = [
+        // --- TOP BAND (Standalone utilities + Main -> GameWindow) ---
+        {
+          id: "ThemeManager", x: 1470, y: 30, w: 155,
+          methods: [
+            "+backgroundColor()",
+            "+headingFont(float)",
+            "+loadIcon(String)"
+          ]
+        },
+        {
+          id: "InvalidAnswerException", x: 1650, y: 36, w: 235,
+          methods: [
+            "+InvalidAnswerException(String)",
+            "+InvalidAnswerException(String, Throwable)"
+          ]
+        },
+        {
+          id: "Difficulty", x: 1910, y: 20, w: 125, type: "enumeration",
+          fields: ["EASY", "MEDIUM", "HARD"],
+          methods: ["+getMaxOperand()"]
+        },
+        {
+          id: "Main", x: 2110, y: 55, w: 130,
+          methods: ["+main(String[])"]
+        },
+        {
+          id: "GameWindow", x: 2045, y: 185, w: 260,
+          fields: [
+            "-BackgroundMusicPlayer backgroundMusic",
+            "-UserRepository userRepository",
+            "-BattleHistoryRepository historyRepository",
+            "-UserProfile currentProfile"
+          ],
+          methods: [
+            "+showLogin()",
+            "+showHome(UserProfile)",
+            "+showResults(BattleOutcome)"
+          ]
+        },
+
+        // --- SECOND BAND (GameWindow children spread across horizontal bus) ---
+        {
+          id: "BattleHistoryRepository", x: 65, y: 420, w: 280,
+          fields: ["-Path dataFile"],
+          methods: [
+            "+appendResult(String, BattleOutcome, int, Instant)",
+            "+findRecent(String, int)"
+          ]
+        },
+        {
+          id: "BattlePanel", x: 870, y: 420, w: 190,
+          fields: [
+            "-BattleEngine battleEngine",
+            "-BattleArenaPanel arena"
+          ],
+          methods: ["+refreshBattleView()"]
+        },
+        {
+          id: "LeaderboardPanel", x: 1825, y: 420, w: 195,
+          fields: ["-LeaderboardService service"]
+        },
+        {
+          id: "HomePanel", x: 2055, y: 420, w: 105
+        },
+        {
+          id: "BackgroundMusicPlayer", x: 2190, y: 420, w: 185,
+          fields: ["-Clip activeClip"],
+          methods: [
+            "~playSystemMusic()",
+            "~playBattleMusic()",
+            "~close()"
+          ]
+        },
+        {
+          id: "LoginPanel", x: 2410, y: 420, w: 205,
+          fields: ["-UserRepository userRepository"],
+          methods: ["+clearFields()"]
+        },
+        {
+          id: "ResultPanel", x: 2645, y: 420, w: 110
+        },
+        {
+          id: "DashboardPanel", x: 2785, y: 420, w: 135
+        },
+
+        // --- THIRD BAND (BattlePanel sub-components, LeaderboardService, UserRepository) ---
+        {
+          id: "BattleOutcome", x: 135, y: 615, w: 140, type: "enumeration",
+          fields: [
+            "IN_PROGRESS",
+            "PLAYER_WON",
+            "OPPONENT_WON",
+            "DRAW"
+          ]
+        },
+        {
+          id: "BattleArenaPanel", x: 315, y: 615, w: 165,
+          fields: ["-Timer animationTimer"],
+          methods: [
+            "+playPlayerMove(Move)",
+            "+setIdle()"
+          ]
+        },
+        {
+          id: "GameCharacter", x: 520, y: 635, w: 165,
+          fields: [
+            "-String name",
+            "-int maxHealth",
+            "-int health",
+            "-int shieldPoints"
+          ],
+          methods: [
+            "+getName()",
+            "+getHealth()",
+            "+takeDamage(int)",
+            "+heal(int)",
+            "+addShield(int)"
+          ]
+        },
+        {
+          id: "BattleEngine", x: 750, y: 600, w: 225,
+          fields: [
+            "-ProblemGenerator problemGenerator",
+            "-Player player",
+            "-Opponent opponent",
+            "-MathProblem currentProblem",
+            "-BattleOutcome outcome",
+            "-int turns",
+            "-int battleLevel"
+          ],
+          methods: [
+            "+startBattle(Player, Opponent)",
+            "+requestNewProblem()",
+            "+submitAnswer(String, Move)",
+            "+endBattleByTimeout()",
+            "+endBattleByForfeit()",
+            "+createStandardMoves()"
+          ]
+        },
+        {
+          id: "BattleResultMetrics", x: 1020, y: 615, w: 205,
+          fields: [
+            "-int secondsRemaining",
+            "-int answeredTurns",
+            "-int correctAnswers",
+            "-long totalAnswerTimeMillis",
+            "-int longestStreak"
+          ],
+          methods: [
+            "+getAccuracyPercent()",
+            "+getAverageAnswerTimeMillis()"
+          ]
+        },
+        {
+          id: "MathPromptDialog", x: 1265, y: 615, w: 185,
+          methods: ["+show(Component, String)"]
+        },
+        {
+          id: "LeaderboardCategory", x: 1560, y: 645, w: 155, type: "enumeration",
+          fields: [
+            "-String label",
+            "-String description",
+            "HIGHEST_LEVEL",
+            "BEST_ACCURACY",
+            "FASTEST_AVERAGE"
+          ],
+          methods: ["+getComparator()"]
+        },
+        {
+          id: "LeaderboardService", x: 1810, y: 645, w: 225,
+          fields: ["-List<LeaderboardEntry> entries"],
+          methods: [
+            "+fromProfiles(List)",
+            "+getTop(LeaderboardCategory, int)"
+          ]
+        },
+        {
+          id: "UserRepository", x: 2260, y: 635, w: 195,
+          fields: ["-Path dataFile"],
+          methods: [
+            "+register(String, char[])",
+            "+authenticate(String, char[])",
+            "+save(UserProfile)",
+            "+findLeaderboard(int)"
+          ]
+        },
+        {
+          id: "LevelPathPanel", x: 2480, y: 815, w: 125
+        },
+
+        // --- FOURTH BAND (Domain Models & Move Root) ---
+        {
+          id: "Player", x: 430, y: 950, w: 175,
+          fields: ["-UserProfile profile"],
+          methods: [
+            "+Player(UserProfile, int)",
+            "+getProfile()"
+          ]
+        },
+        {
+          id: "Opponent", x: 640, y: 975, w: 170,
+          fields: [
+            "-Difficulty difficulty",
+            "-int damagePerTurn"
+          ],
+          methods: [
+            "+getDifficulty()",
+            "+getDamagePerTurn()"
+          ]
+        },
+        {
+          id: "ProblemGenerator", x: 845, y: 950, w: 185,
+          fields: ["-Random random"],
+          methods: [
+            "+generate(Difficulty)",
+            "+generateForLevel(int)"
+          ]
+        },
+        {
+          id: "MathProblem", x: 1065, y: 950, w: 195,
+          fields: [
+            "-ProblemType problemType",
+            "-int leftOperand",
+            "-int rightOperand",
+            "-OperationType operation",
+            "-int correctAnswer",
+            "-String prompt",
+            "-String correctTextAnswer"
+          ],
+          methods: [
+            "+getProblemType()",
+            "+getPrompt()",
+            "+isCorrect(int)",
+            "+isCorrect(String)",
+            "+validateAnswer(String)"
+          ]
+        },
+        {
+          id: "Move", x: 1525, y: 1020, w: 135,
+          fields: [
+            "-String name",
+            "-int power"
+          ],
+          methods: [
+            "+getName()",
+            "+getPower()"
+          ]
+        },
+        {
+          id: "LeaderboardEntry", x: 1705, y: 950, w: 185,
+          fields: [
+            "-String username",
+            "-int level",
+            "-double accuracy",
+            "-double averageTime",
+            "-boolean accuracyAvailable",
+            "-boolean timingAvailable"
+          ],
+          methods: [
+            "+getStars()",
+            "+getSortTime()"
+          ]
+        },
+        {
+          id: "UserProfile", x: 2300, y: 935, w: 190,
+          fields: [
+            "-String username",
+            "-String passwordHash",
+            "-BattleStats stats",
+            "-boolean guest",
+            "-int level",
+            "-long experience",
+            "-int highestUnlockedStage"
+          ],
+          methods: [
+            "+guest()",
+            "+recordStageVictory(int)",
+            "+addExperience(long)"
+          ]
+        },
+
+        // --- FIFTH BAND (Subclasses, Problem Enums & BattleStats) ---
+        { id: "Emperor", x: 470, y: 1215, w: 95 },
+        { id: "Ronin", x: 585, y: 1215, w: 80 },
+        { id: "Shogun", x: 685, y: 1215, w: 85 },
+        { id: "Apprentice", x: 790, y: 1215, w: 105 },
+
+        {
+          id: "ProblemType", x: 965, y: 1245, w: 195, type: "enumeration",
+          fields: [
+            "ADDITION",
+            "SUBTRACTION",
+            "MULTIPLICATION",
+            "DIVISION",
+            "NUMERICAL_COMPARISON",
+            "FRACTION_SIMPLIFICATION",
+            "FRACTION_TO_DECIMAL",
+            "DECIMAL_TO_FRACTION"
+          ]
+        },
+        {
+          id: "OperationType", x: 1185, y: 1245, w: 150, type: "enumeration",
+          fields: ["ADD", "SUBTRACT", "MULTIPLY", "DIVIDE"],
+          methods: ["+calculate(int, int)"]
+        },
+
+        { id: "Shield", x: 1365, y: 1215, w: 80 },
+        { id: "Heal", x: 1465, y: 1215, w: 70 },
+        { id: "BasicAttack", x: 1555, y: 1215, w: 105 },
+        {
+          id: "Buff", x: 1680, y: 1215, w: 145,
+          fields: ["-int remainingTurns"],
+          methods: [
+            "+getMagnitude()",
+            "+getRemainingTurns()"
+          ]
+        },
+        {
+          id: "Debuff", x: 1945, y: 1215, w: 145,
+          fields: ["-int remainingTurns"],
+          methods: [
+            "+getMagnitude()",
+            "+getRemainingTurns()"
+          ]
+        },
+        { id: "SpecialAttack", x: 1845, y: 1215, w: 115 },
+
+        {
+          id: "BattleStats", x: 2295, y: 1255, w: 205,
+          fields: [
+            "-int battlesPlayed",
+            "-int wins",
+            "-int losses",
+            "-int draws",
+            "-int correctAnswers",
+            "-int measuredAnswers",
+            "-int measuredCorrectAnswers",
+            "-long totalAnswerTimeMillis"
+          ],
+          methods: [
+            "+recordAnswer(boolean, long)",
+            "+recordBattle(BattleOutcome)",
+            "+getDraws()",
+            "+getAccuracy()",
+            "+getAverageTime()"
+          ]
+        }
+      ];
+
+      // Adjust SpecialAttack / Debuff x so they sit cleanly side-by-side without overlap
+      const specialNode = classes.find((c) => c.id === "SpecialAttack");
+      const debuffNode = classes.find((c) => c.id === "Debuff");
+      specialNode.x = 1840;
+      debuffNode.x = 1970;
+
+      // Exact relationships from the diagram [source, target, type, optionalBusY]
+      const edges = [
+        // Top entry & GameWindow fan-out (shares horizontal bus at y = 370)
+        ["Main", "GameWindow", "dependency"],
+        ["GameWindow", "BattleHistoryRepository", "dependency", 370],
+        ["GameWindow", "BattlePanel", "dependency", 370],
+        ["GameWindow", "LeaderboardPanel", "dependency", 370],
+        ["GameWindow", "HomePanel", "dependency", 370],
+        ["GameWindow", "BackgroundMusicPlayer", "composition", 370],
+        ["GameWindow", "LoginPanel", "dependency", 370],
+        ["GameWindow", "ResultPanel", "dependency", 370],
+        ["GameWindow", "DashboardPanel", "dependency", 370],
+        ["GameWindow", "UserRepository", "dependency", 370],
+
+        // Repositories & Panels
+        ["BattleHistoryRepository", "BattleOutcome", "dependency"],
+        ["LoginPanel", "UserRepository", "dependency"],
+        ["UserRepository", "UserProfile", "dependency"],
+        ["LevelPathPanel", "UserProfile", "dependency"],
+        ["UserProfile", "BattleStats", "aggregation"],
+
+        // Leaderboard
+        ["LeaderboardPanel", "LeaderboardService", "aggregation"],
+        ["LeaderboardService", "UserProfile", "dependency", 895],
+        ["LeaderboardService", "LeaderboardEntry", "dependency", 895],
+        ["LeaderboardCategory", "LeaderboardEntry", "dependency", 895],
+
+        // BattlePanel & BattleEngine
+        ["BattlePanel", "BattleArenaPanel", "composition", 565],
+        ["BattlePanel", "BattleEngine", "aggregation", 565],
+        ["BattlePanel", "BattleResultMetrics", "dependency", 565],
+        ["BattlePanel", "MathPromptDialog", "dependency", 565],
+
+        ["BattleEngine", "Player", "aggregation", 895],
+        ["BattleEngine", "Opponent", "aggregation", 895],
+        ["BattleEngine", "ProblemGenerator", "association", 895],
+        ["BattleEngine", "MathProblem", "association", 895],
+        ["BattleEngine", "Move", "dependency", 895],
+
+        // Combat Inheritance (orthogonal tree buses)
+        ["Player", "GameCharacter", "inheritance", 870],
+        ["Opponent", "GameCharacter", "inheritance", 870],
+
+        ["Emperor", "Opponent", "inheritance", 1165],
+        ["Ronin", "Opponent", "inheritance", 1165],
+        ["Shogun", "Opponent", "inheritance", 1165],
+        ["Apprentice", "Opponent", "inheritance", 1165],
+
+        ["Shield", "Move", "inheritance", 1165],
+        ["Heal", "Move", "inheritance", 1165],
+        ["BasicAttack", "Move", "inheritance", 1165],
+        ["Buff", "Move", "inheritance", 1165],
+        ["SpecialAttack", "Move", "inheritance", 1165],
+        ["Debuff", "Move", "inheritance", 1165],
+
+        // MathProblem enums
+        ["MathProblem", "ProblemType", "association", 1205],
+        ["MathProblem", "OperationType", "association", 1205]
+      ];
+
+      const BOARD_WIDTH = 2960;
+      const BOARD_HEIGHT = 1520;
+
+      const board = document.getElementById("board");
+      const workspace = document.getElementById("workspace");
+      const viewport = document.getElementById("viewport");
+      const nodeLayer = document.getElementById("node-layer");
+      const edgeLayer = document.getElementById("edge-layer");
+      const connectorsSvg = document.getElementById("connectors");
+
+      board.style.width = `${BOARD_WIDTH}px`;
+      board.style.height = `${BOARD_HEIGHT}px`;
+      connectorsSvg.setAttribute("width", BOARD_WIDTH);
+      connectorsSvg.setAttribute("height", BOARD_HEIGHT);
+      connectorsSvg.setAttribute("viewBox", `0 0 ${BOARD_WIDTH} ${BOARD_HEIGHT}`);
+
+      const nodeElements = new Map();
+      const initialPositions = new Map();
+      let zoom = 0.52;
+      let showDependencies = true;
+      let focusedNodeId = null;
+
+      function addSection(node, members) {
+        if (!members || members.length === 0) return;
+        const section = document.createElement("div");
+        section.className = "node-section";
+        members.forEach((member) => {
+          const row = document.createElement("div");
+          row.className = "member";
+          const firstChar = member.charAt(0);
+          if (["+", "-", "#", "~"].includes(firstChar)) {
+            const vis = document.createElement("span");
+            vis.className = "vis";
+            vis.textContent = firstChar;
+            row.appendChild(vis);
+            row.appendChild(document.createTextNode(member.slice(1)));
+          } else {
+            row.textContent = member;
+          }
+          section.appendChild(row);
+        });
+        node.appendChild(section);
+      }
+
+      function setFocus(nodeId) {
+        focusedNodeId = nodeId;
+        if (!nodeId) {
+          board.classList.remove("has-focus");
+          nodeElements.forEach((el) => el.classList.remove("focused", "related"));
+          renderEdges();
+          return;
+        }
+
+        board.classList.add("has-focus");
+        const relatedIds = new Set([nodeId]);
+        edges.forEach(([src, tgt, type]) => {
+          if (!showDependencies && type === "dependency") return;
+          if (src === nodeId) relatedIds.add(tgt);
+          if (tgt === nodeId) relatedIds.add(src);
+        });
+
+        nodeElements.forEach((el, id) => {
+          el.classList.toggle("focused", id === nodeId);
+          el.classList.toggle("related", id !== nodeId && relatedIds.has(id));
+        });
+        renderEdges();
+      }
+
+      function createNode(data) {
+        const element = document.createElement("section");
+        element.className = "uml-node";
+        if (!data.fields && !data.methods) element.classList.add("compact");
+        element.id = `class-${data.id}`;
+        if (data.type) element.dataset.type = data.type;
+        element.style.left = `${data.x}px`;
+        element.style.top = `${data.y}px`;
+        if (data.w) element.style.minWidth = `${data.w}px`;
+        initialPositions.set(data.id, { x: data.x, y: data.y });
+
+        const title = document.createElement("div");
+        title.className = "node-header";
+        title.title = "Drag to move this class";
+        if (data.type) {
+          const stereotype = document.createElement("span");
+          stereotype.className = "stereotype";
+          stereotype.textContent = `«${data.type}»`;
+          title.appendChild(stereotype);
+        }
+        const name = document.createElement("div");
+        name.className = "node-name";
+        name.textContent = data.id;
+        title.appendChild(name);
+        element.appendChild(title);
+
+        addSection(element, data.fields);
+        addSection(element, data.methods);
+
+        element.addEventListener("mouseenter", () => setFocus(data.id));
+        element.addEventListener("mouseleave", () => {
+          if (!element.classList.contains("dragging")) setFocus(null);
+        });
+
+        nodeLayer.appendChild(element);
+        nodeElements.set(data.id, element);
+        enableDragging(element, title, data.id);
+      }
+
+      function enableDragging(element, handle, nodeId) {
+        let drag = null;
+        handle.addEventListener("pointerdown", (event) => {
+          if (event.button !== 0) return;
+          event.preventDefault();
+          event.stopPropagation();
+          drag = {
+            pointerId: event.pointerId,
+            x: event.clientX,
+            y: event.clientY,
+            left: element.offsetLeft,
+            top: element.offsetTop
+          };
+          handle.setPointerCapture(event.pointerId);
+          element.classList.add("dragging");
+          setFocus(nodeId);
+        });
+
+        handle.addEventListener("pointermove", (event) => {
+          if (!drag || drag.pointerId !== event.pointerId) return;
+          const left = drag.left + (event.clientX - drag.x) / zoom;
+          const top = drag.top + (event.clientY - drag.y) / zoom;
+          element.style.left = `${Math.max(12, Math.min(BOARD_WIDTH - element.offsetWidth - 12, left))}px`;
+          element.style.top = `${Math.max(12, Math.min(BOARD_HEIGHT - element.offsetHeight - 12, top))}px`;
+          renderEdges(true);
+        });
+
+        const endDrag = (event) => {
+          if (!drag || drag.pointerId !== event.pointerId) return;
+          drag = null;
+          element.classList.remove("dragging");
+          setFocus(null);
+        };
+        handle.addEventListener("pointerup", endDrag);
+        handle.addEventListener("pointercancel", endDrag);
+      }
+
+      function buildOrthogonalPath(source, target, type, busY, isDragged) {
+        const sLeft = source.offsetLeft;
+        const sRight = sLeft + source.offsetWidth;
+        const sTop = source.offsetTop;
+        const sBottom = sTop + source.offsetHeight;
+        const sx = sLeft + source.offsetWidth / 2;
+        const sy = sTop + source.offsetHeight / 2;
+
+        const tLeft = target.offsetLeft;
+        const tRight = tLeft + target.offsetWidth;
+        const tTop = target.offsetTop;
+        const tBottom = tTop + target.offsetHeight;
+        const tx = tLeft + target.offsetWidth / 2;
+        const ty = tTop + target.offsetHeight / 2;
+
+        // If user dragged nodes out of their default tiers, compute a dynamic midpoint bus
+        const y1 = sy <= ty ? sBottom : sTop;
+        const y2 = sy <= ty ? tTop : tBottom;
+        const useFixedBus = busY !== undefined && !isDragged &&
+          ((y1 <= busY && busY <= y2) || (y2 <= busY && busY <= y1));
+        const midY = useFixedBus ? busY : (y1 + y2) / 2;
+
+        if (Math.abs(sx - tx) < 3) {
+          return `M ${sx} ${y1} L ${tx} ${y2}`;
+        }
+        return `M ${sx} ${y1} L ${sx} ${midY} L ${tx} ${midY} L ${tx} ${y2}`;
+      }
+
+      function renderEdges(isDragged = false) {
+        edgeLayer.replaceChildren();
+        edges.forEach(([sourceId, targetId, type, busY]) => {
+          if (!showDependencies && type === "dependency") return;
+
+          const source = nodeElements.get(sourceId);
+          const target = nodeElements.get(targetId);
+          if (!source || !target) return;
+
+          const path = document.createElementNS("http://www.w3.org/2000/svg", "path");
+          const isHighlighted = focusedNodeId && (sourceId === focusedNodeId || targetId === focusedNodeId);
+          path.setAttribute("class", `connector ${type}${isHighlighted ? " highlighted" : ""}`);
+          path.setAttribute("d", buildOrthogonalPath(source, target, type, busY, isDragged));
+
+          if (type === "inheritance") {
+            path.setAttribute("marker-end", "url(#inheritance-marker)");
+          } else if (type === "composition") {
+            path.setAttribute("marker-start", "url(#composition-marker)");
+          } else if (type === "aggregation") {
+            path.setAttribute("marker-start", "url(#aggregation-marker)");
+          } else if (type === "dependency") {
+            path.setAttribute("marker-end", "url(#dependency-marker)");
+          } else {
+            path.setAttribute("marker-end", "url(#association-marker)");
+          }
+
+          edgeLayer.appendChild(path);
+        });
+      }
+
+      function applyZoom(nextZoom) {
+        zoom = Math.max(0.3, Math.min(1.3, nextZoom));
+        board.style.transform = `scale(${zoom})`;
+        workspace.style.width = `${BOARD_WIDTH * zoom}px`;
+        workspace.style.height = `${BOARD_HEIGHT * zoom}px`;
+        document.getElementById("zoom-level").textContent = `${Math.round(zoom * 100)}%`;
+      }
+
+      function fitToView() {
+        const horizontalFit = (viewport.clientWidth - 28) / BOARD_WIDTH;
+        const verticalFit = (viewport.clientHeight - 28) / BOARD_HEIGHT;
+        applyZoom(Math.min(1, horizontalFit, verticalFit));
+        viewport.scrollTop = 0;
+        viewport.scrollLeft = 0;
+      }
+
+      let panState = null;
+      viewport.addEventListener("pointerdown", (e) => {
+        if (e.target.closest(".uml-node") || e.button !== 0) return;
+        panState = {
+          x: e.clientX,
+          y: e.clientY,
+          scrollLeft: viewport.scrollLeft,
+          scrollTop: viewport.scrollTop
+        };
+        viewport.classList.add("panning");
+      });
+
+      window.addEventListener("pointermove", (e) => {
+        if (!panState) return;
+        viewport.scrollLeft = panState.scrollLeft - (e.clientX - panState.x);
+        viewport.scrollTop = panState.scrollTop - (e.clientY - panState.y);
+      });
+
+      window.addEventListener("pointerup", () => {
+        panState = null;
+        viewport.classList.remove("panning");
+      });
+
+      viewport.addEventListener("wheel", (e) => {
+        if (e.ctrlKey || e.metaKey) {
+          e.preventDefault();
+          applyZoom(zoom + (e.deltaY < 0 ? 0.08 : -0.08));
+        }
+      }, { passive: false });
+
+      document.getElementById("toggle-deps").addEventListener("click", (e) => {
+        showDependencies = !showDependencies;
+        e.currentTarget.classList.toggle("active", showDependencies);
+        renderEdges();
+      });
+
+      document.getElementById("zoom-in").addEventListener("click", () => applyZoom(zoom + 0.1));
+      document.getElementById("zoom-out").addEventListener("click", () => applyZoom(zoom - 0.1));
+      document.getElementById("fit").addEventListener("click", fitToView);
+      document.getElementById("reset").addEventListener("click", () => {
+        nodeElements.forEach((element, id) => {
+          const pos = initialPositions.get(id);
+          element.style.left = `${pos.x}px`;
+          element.style.top = `${pos.y}px`;
+        });
+        fitToView();
+        renderEdges();
+      });
+
+      classes.forEach(createNode);
+      fitToView();
+      renderEdges();
+      window.addEventListener("resize", () => renderEdges());
+    })();
+  </script>
+</body>
+</html>

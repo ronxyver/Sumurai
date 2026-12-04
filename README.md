@@ -13,7 +13,7 @@
 
 ---
 
-[✨ Features](#-project-features) • [⚔️ Combat & Mechanics](#%EF%B8%8F-battle-timing-and-opponent-stats) • [🧠 OOP Architecture](#-oop-principles-applied) • [📁 Structure](#-project-structure) • [🖥️ Quick Start](#%EF%B8%8F-how-to-run-the-program) • [🎮 Gallery](#-sample-screenshots)
+[✨ Features](#-project-features) • [⚔️ Combat & Mechanics](#%EF%B8%8F-battle-timing-and-opponent-stats) • [🧠 OOP Architecture](#-oop-principles-applied) • [📁 Structure](#-project-structure) • [🖥️ Quick Start](#%EF%B8%8F-how-to-run-the-program) • [🎮 Gallery](#-sample-screenshots) • [👥 Team](#-team-members)
 
 </div>
 
@@ -33,7 +33,7 @@
       <h3>⚔️ Combat & Math Engine</h3>
       <ul>
         <li><strong>8 Question Types:</strong> Addition, subtraction, multiplication (capped at 99), exact division, numerical comparison, fraction simplification, and fraction/decimal conversions.</li>
-        <li><strong>6 Tactical Moves:</strong> Basic Attack, Special Attack, Shield, Heal, Buff, and Debuff—each governed by backend-enforced cooldowns.</li>
+        <li><strong>6 Tactical Moves:</strong> Basic Attack, Special Attack, Shield, Heal, Buff, and Debuff—each governed by engine-enforced cooldowns.</li>
         <li><strong>10-Second Pressure:</strong> Each selected move generates a fresh problem with a 10s timer; letting it expire or swapping moves consumes no turn.</li>
         <li><strong>60-Second Duels:</strong> Win by depleting opponent HP to zero before time expires; timeouts and forfeits count as defeats.</li>
       </ul>
@@ -43,7 +43,7 @@
       <ul>
         <li><strong>100-Stage Winding Path:</strong> Interactive, draggable journey map scaling from Novice Apprentices to the Emperor.</li>
         <li><strong>Practice Arena:</strong> Hone your speed and accuracy against specific tiers without affecting Journey progression.</li>
-        <li><strong>Analytics & Leaderboards:</strong> Track win/loss records, answer accuracy, and response speed across global leaderboards.</li>
+        <li><strong>Analytics & Leaderboards:</strong> Track win/loss records, answer accuracy, and response speed on local leaderboards for registered accounts on this installation.</li>
         <li><strong>Flexible Accounts:</strong> Instant session-based Guest play, salted PBKDF2 local accounts, and an optional seeded <code>admin</code> demo mode.</li>
       </ul>
     </td>
@@ -54,7 +54,7 @@
       <ul>
         <li><strong>Hand-Crafted Pixel Sprites:</strong> Five distinct fighters rendered from <code>2560×1440</code> (9×16) sprite sheets with cached nearest-neighbor scaling (<code>240×240</code>) for idle, attack, support, and hurt loops.</li>
         <li><strong>Cohesive Japanese Palette:</strong> Borderless Swing window and dialogs styled in a centralized parchment, crimson, gold, and navy theme.</li>
-        <li><strong>Dynamic Dual Soundtrack:</strong> Seamless looping MP3 audio switching between tranquil menu themes (<em>Mysterious Kyoto</em>) and high-tempo combat tracks (<em>Shamisen Samurai Rock</em>).</li>
+        <li><strong>Dual Soundtrack:</strong> Looping MP3 tracks switch between the tranquil menu theme (<em>Mysterious Kyoto</em>) and high-tempo combat music (<em>Shamisen Samurai Rock</em>).</li>
       </ul>
     </td>
   </tr>
@@ -72,8 +72,8 @@ Every duel lasts **60 seconds**, with the player starting at **100 HP**. Opponen
 | :---: | :--- | :---: | :---: |
 | **1 – 25** | 🥋 **Apprentice** | `70 HP` | `10.0s → 8.8s` |
 | **26 – 60** | 🗡️ **Ronin** | `90 HP` | `8.7s → 7.0s` |
-| **61 – 80** | ⛩️ **Shogun** | `120 HP` | `6.9s → 6.0s` |
-| **81 – 100** | 👑 **Emperor** | `150 HP` | `5.9s → 5.0s` |
+| **61 – 80** | ⛩️ **Shogun** | `120 HP` | `7.0s → 6.0s` |
+| **81 – 100** | 👑 **Emperor** | `150 HP` | `6.0s → 5.0s` |
 
 ### 📜 Combat Arsenal & Cooldowns
 
@@ -84,15 +84,19 @@ Both players and opponents share the same six-move toolkit. Player cooldowns tri
 | **Basic Attack** | Deals `12` damage | `None` | Always available; scales with active Buffs/Debuffs |
 | **Special Attack** | Deals `22` damage | `2s` | High burst damage with a short recovery window |
 | **Shield** | Grants `+15` Shield | `15s` | Absorbs incoming damage before HP is reduced |
-| **Heal** | Restores `+18` HP | `15s` | Capped at maximum character HP (`100`) |
-| **Buff** | `+5` attack damage | `5s + Charges` | Lasts for **3 attacks**; stays locked until charges are spent |
-| **Debuff** | `-4` enemy attack damage | `5s + Charges` | Lasts for **3 opponent attacks**; stays locked until charges are spent |
+| **Heal** | Restores `+18` HP | `15s` | Capped at the acting character's maximum HP |
+| **Buff** | `+5` attack damage | `5s; locked while active` | Lasts for **3 attacks**; stays locked until charges are spent |
+| **Debuff** | `-4` enemy attack damage | `5s; locked while active` | Lasts for **3 opponent attacks**; stays locked until charges are spent |
 
 > **Note:** Incorrect answers apply no move effect and trigger no immediate counterattack—opponents act strictly on their own independent timer. Wrong Buff/Debuff answers incur only the flat `5s` cooldown.
 
 ---
 
 ## 🧠 OOP Principles Applied
+
+Sumurai applies the four core object-oriented principles throughout its model,
+engine, storage, and Swing interface. It also uses composition to connect these
+parts.
 
 <details>
 <summary><strong>💊 1. Encapsulation — State Protection & Validation</strong></summary>
@@ -185,10 +189,18 @@ public final class Player extends GameCharacter {
 </details>
 
 <details>
-<summary><strong>🎭 3. Polymorphism — Unified Move Collections</strong></summary>
+<summary><strong>🎭 3. Polymorphism — Shared Types and Framework Overrides</strong></summary>
 <br>
 
-[`BattleEngine.createStandardMoves`](src/com/sumurai/engine/BattleEngine.java) stores concrete move subclasses inside a unified `List<Move>`, allowing UI components like [`BattlePanel`](src/com/sumurai/gui/BattlePanel.java) to render move controls polymorphically via `getName()` while the engine resolves concrete effects.
+[`BattleEngine.createStandardMoves`](src/com/sumurai/engine/BattleEngine.java) stores concrete move subclasses in a shared `List<Move>`, and [`BattlePanel`](src/com/sumurai/gui/BattlePanel.java) uses their common `Move` API. Move effects themselves are selected with explicit `instanceof` checks, not overridden effect methods. Runtime overriding is also used by Swing components: `BattlePanel` creates a custom `JLayeredPane` and overrides its `paintComponent` method, which Swing dispatches when painting that pane.
+
+```java
+@Override
+protected void paintComponent(Graphics g) {
+    super.paintComponent(g);
+    paintTatamiFooter(g, getWidth(), getHeight());
+}
+```
 
 ```java
 public static List<Move> createStandardMoves() {
@@ -207,7 +219,7 @@ public static List<Move> createStandardMoves() {
 <summary><strong>💡 4. Abstraction — Decoupled Engine & Generation</strong></summary>
 <br>
 
-[`ProblemGenerator`](src/com/sumurai/engine/ProblemGenerator.java) abstracts operand scaling, uniform selection across eight problem types, exact division constraints, and answer validation behind clean `generate` and `generateForLevel` APIs—keeping Swing views completely decoupled from math and combat rules.
+[`ProblemGenerator`](src/com/sumurai/engine/ProblemGenerator.java) hides question selection, operand scaling, and exact-division construction behind `generate` and `generateForLevel` APIs. [`MathProblem`](src/com/sumurai/model/MathProblem.java) encapsulates prompt formatting and answer validation, keeping Swing views decoupled from math and combat rules.
 
 ```java
 public abstract class Move {
@@ -231,6 +243,21 @@ public abstract class Move {
 ```
 </details>
 
+<details>
+<summary><strong>🧩 5. Composition — Objects Built from Collaborators</strong></summary>
+<br>
+
+[`Player`](src/com/sumurai/model/Player.java) holds a [`UserProfile`](src/com/sumurai/model/UserProfile.java), which in turn holds [`BattleStats`](src/com/sumurai/model/BattleStats.java). [`BattleEngine`](src/com/sumurai/engine/BattleEngine.java) coordinates a player, opponent, and problem generator, while [`GameWindow`](src/com/sumurai/gui/GameWindow.java) connects screens with repositories and the background music player.
+
+For example, `GameWindow` keeps references to the services it coordinates:
+
+```java
+private final BackgroundMusicPlayer backgroundMusic;
+private final UserRepository userRepository;
+private final BattleHistoryRepository historyRepository;
+```
+</details>
+
 ---
 
 ## 📁 Project Structure
@@ -244,11 +271,24 @@ Sumurai/
 │   ├── gifs/                       # Atmospheric ink-wash animations
 │   └── images/
 │       ├── Screenshots/            # UI gallery captures
-│       └── sprites/                # 2560×1440 (9×16) fighter sprite sheets
+│       ├── sprites/                # 2560×1440 (9×16) fighter sprite sheets
+│       ├── Denise.png, Denise-outlined.png
+│       ├── John.png, John-outlined.png
+│       ├── Ron.png, Ron-outlined.png
+│       ├── katana.png
+│       └── Ink-WashRoninInFallingLeaves.gif
 ├── data/                           # Local user & battle history storage (gitignored)
 ├── docs/
+│   ├── Project Proposal.pdf
+│   ├── map.md
+│   ├── project-blueprint.md
 │   └── uml.html                    # Interactive draggable UML diagram
-├── lib/                            # MP3SPI, JLayer, and Tritonus decoder JARs
+├── lib/
+│   ├── jlayer-1.0.1.4.jar
+│   ├── mp3spi-1.9.5.4.jar
+│   ├── tritonus-share-0.3.7.4.jar
+│   ├── LICENSE-LGPL-2.1.txt
+│   └── README.md
 ├── src/com/sumurai/
 │   ├── Main.java                   # Application entry point
 │   ├── engine/                     # BattleEngine & ProblemGenerator
@@ -256,11 +296,8 @@ Sumurai/
 │   ├── leaderboard/                # Ranking categories & sorting service
 │   ├── model/                      # Fighters, moves, profiles, stats & math models
 │   └── storage/                    # PBKDF2 UserRepository & BattleHistoryRepository
-├── CLAUDE.md
-├── LESSONS.md
-├── PRESENTATION.md
-├── README.md
-└── SCRIPT.md
+├── .gitignore
+└── README.md
 ```
 
 ### 📐 Architecture & Class Diagram
@@ -656,8 +693,8 @@ java -cp 'out;lib\*' com.sumurai.Main
     </td>
     <td align="center" width="50%">
       <img src="assets/images/Screenshots/LeaderboardsUI.png" alt="Leaderboards" /><br />
-      <strong>Global Leaderboards</strong><br />
-      <sub>Sortable by Highest Level, Best Accuracy, or Fastest Average Time.</sub>
+      <strong>Local Leaderboards</strong><br />
+      <sub>Registered accounts ranked by Highest Level, Best Accuracy, or Fastest Average Time.</sub>
     </td>
   </tr>
 </table>
@@ -666,33 +703,65 @@ java -cp 'out;lib\*' com.sumurai.Main
 
 <div align="center">
 
-## 👥 Team Members
+## 👥 Meet the Team
 
 <table>
   <tr>
     <td align="center" width="33%">
       <img src="assets/images/Denise-outlined.png" alt="Franchesca Denise B. Manila" width="160" /><br />
-      <strong>Franchesca Denise B. Manila</strong><br />
-      <sub>User Interface Design & Development</sub>
+      <strong><a href="https://github.com/chescawithlettertheC">Franchesca Denise B. Manila</a></strong><br />
+      <sub>UI/UX Design & Frontend Development</sub><br /><br />
+      <a href="https://github.com/chescawithlettertheC">
+        <img src="https://img.shields.io/badge/GitHub-181717?style=for-the-badge&amp;logo=github&amp;logoColor=white" alt="Denise on GitHub" />
+      </a>
     </td>
     <td align="center" width="33%">
       <img src="assets/images/John-outlined.png" alt="John Efrain V. Manalo" width="160" /><br />
-      <strong>John Efrain V. Manalo</strong><br />
-      <sub>Software Architecture & Engineering</sub>
+      <strong><a href="https://github.com/JohnEfrainManalo">John Efrain V. Manalo</a></strong><br />
+      <sub>Software Architecture & Core Engineering</sub><br /><br />
+      <a href="https://github.com/JohnEfrainManalo">
+        <img src="https://img.shields.io/badge/GitHub-181717?style=for-the-badge&amp;logo=github&amp;logoColor=white" alt="John on GitHub" />
+      </a>
     </td>
     <td align="center" width="33%">
       <img src="assets/images/Ron-outlined.png" alt="Ron Xyver Atienza" width="160" /><br />
-      <strong>Ron Xyver Atienza</strong><br />
-      <sub>Game Mechanics & Gameplay Systems</sub>
+      <strong><a href="https://github.com/ronxyver">Ron Xyver Atienza</a></strong><br />
+      <sub>Game Mechanics & Gameplay Systems</sub><br /><br />
+      <a href="https://github.com/ronxyver">
+        <img src="https://img.shields.io/badge/GitHub-181717?style=for-the-badge&amp;logo=github&amp;logoColor=white" alt="Ron on GitHub" />
+      </a>
     </td>
   </tr>
 </table>
 
+
+## Acknowledgments
+
+We extend our deepest gratitude to **Ma’am Fatima Marie P. Agdon, MSCS**, as well as our classmates and playtesters, for their invaluable mentorship, insights, and support throughout the development of **Sumurai**. 
+
+*Maraming salamat po sa inyong paggabay, pasensya, at suporta habang binubuo namin ang **Sumurai**. Malaki po ang naitulong ng inyong mga aral at feedback sa aming pagkatuto.* 
+
+<a href="https://github.com/morepancakestacks">
+  <img src="https://img.shields.io/badge/Professor%27s%20Profile-ec4899?style=for-the-badge&amp;logo=github&amp;logoColor=white" alt="Professor's profile" />
+</a>
+
+
+
+## 🛠️ Areas for Future Improvement
+
+</div>
+
+- **UI & Layout Optimization:** Refine panel spacing and screen proportions to maximize playable space across different resolutions.
+- **Character Customization:** Introduce unlockable skins and visual customization options for players.
+- **Expanded Roster:** Add new playable characters with distinct abilities to deepen gameplay variety.
+
+<div align="center">
+
+
 ---
 
-### 💖 Gratitude and Acknowledgment 💖
+## 💖 Thank You for Playing!
 
-Thank you for playing **Sumurai** and supporting our learning journey.  
-We sincerely thank our instructors, classmates, and testers for their invaluable feedback and guidance throughout development.
+Thank you for exploring **Sumurai** and being part of our Object-Oriented Programming journey!
 
 </div>
